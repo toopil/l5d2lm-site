@@ -136,6 +136,7 @@ export function privateDetails(entry, preview = false, counts = null) {
   const action = (name, label, primary = false) =>
     `<button type="button" data-action="${name}"${primary ? ' class="btn-primary"' : ''}>${label}</button>`;
   const quantity = (amount, label) => `${Number(amount)} ${label}${Number(amount) === 1 ? '' : 's'}`;
+  const hasRecipients = counts?.registrations || counts?.preregistrations;
   if (preview) {
     const bookingFull = Boolean(entry.capacity && counts && !entry.registration_url &&
       entry.registration === 'open' && counts.registrations >= entry.capacity);
@@ -156,7 +157,7 @@ export function privateDetails(entry, preview = false, counts = null) {
         ${counts.waiting ? ' · ' + Number(counts.waiting) + ' en liste d’attente' : ''}</p>
         ${entry.capacity ? `<p><strong>${Number(counts.registrations)} / ${Number(entry.capacity)}</strong> places prises</p>` : ''}
         <div class="agenda-toolbar">${action('registrations', 'Voir les inscriptions')}
-          ${counts.registrations || counts.preregistrations ? action('notice', 'Prévenir les inscrits') : ''}</div>` :
+          ${hasRecipients ? action('notice', 'Prévenir les inscrits') : ''}</div>` :
         '<p>Le suivi des inscriptions est indisponible.</p>'}
       ${entry.private_notes ? `<p class="agenda-text">${escapeText(entry.private_notes)}</p>` : ''}
       ${entry.decision ? `<p><strong>Décision ${entry.decision_resolved ? 'traitée' : 'à prendre'}</strong>
@@ -168,7 +169,11 @@ export function privateDetails(entry, preview = false, counts = null) {
         ${action('duplicate', 'Dupliquer en privé')}
         ${isPublishable(entry) ? action('preview', 'Prévisualiser la publication') : ''}
         ${entry.published_at ? action('unpublish', 'Dépublier') : ''}
-        ${!entry.archived && !['cancelled', 'finished'].includes(entry.stage) ? action('cancel', 'Annuler l’activité') : ''}
+        ${!entry.archived && !['cancelled', 'finished'].includes(entry.stage)
+          ? entry.published_at || hasRecipients
+            ? action('cancel-notice', 'Annuler et prévenir')
+            : action('cancel', 'Annuler l’activité')
+          : ''}
         ${!entry.archived ? action('archive', 'Archiver') : ''}
       </div>
     </section>`;

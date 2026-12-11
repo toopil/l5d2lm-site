@@ -230,21 +230,31 @@ function render(focus = false) {
   } else if (['new', 'edit', 'preview-edit'].includes(screen)) {
     host.innerHTML = eventForm(current, screen === 'preview-edit');
   } else if (screen === 'registrations') {
+    const counts = countsFor(current.id);
     host.innerHTML = `<section class="agenda-panel">
-      <button type="button" data-action="detail">Retour à l’activité</button>
+      <div class="agenda-toolbar">
+        <button type="button" data-action="detail">Retour à l’activité</button>
+        ${counts?.registrations || counts?.preregistrations
+          ? '<button type="button" data-action="notice">Prévenir les inscrits</button>' : ''}
+      </div>
       <h2 tabindex="-1">Inscriptions · ${escapeText(current.title)}</h2>
       <div data-registrant-list aria-live="polite">Chargement…</div>
     </section>`;
     loadRegistrations(current);
-  } else if (screen === 'notice') {
+  } else if (screen === 'notice' || screen === 'cancel-notice') {
+    const cancellation = screen === 'cancel-notice';
+    const label = cancellation ? 'Annuler et prévenir' : 'Prévenir les inscrits';
+    const suggestedMessage = cancellation ? (current.start_date
+      ? `L’activité du ${formatDay(current.start_date)} est annulée.` : 'Cette activité est annulée.') : '';
     host.innerHTML = `<section class="agenda-panel">
       <button type="button" data-action="detail">Retour à l’activité</button>
-      <h2 tabindex="-1">Prévenir les inscrits · ${escapeText(current.title)}</h2>
+      <h2 tabindex="-1">${label} · ${escapeText(current.title)}</h2>
       <p>Les personnes inscrites et préinscrites recevront ton message par e-mail.</p>
-      <form class="agenda-form" data-notice-form>
+      ${cancellation && current.published_at ? '<p>La fiche publique affichera « Annulé ».</p>' : ''}
+      <form class="agenda-form" data-notice-form="${screen}">
         <div class="agenda-field"><label for="agenda-notice">Message</label>
-          <textarea id="agenda-notice" name="message" rows="6" required maxlength="4000"></textarea></div>
-        <button type="submit" class="btn-primary">Mettre le message en file d’envoi</button>
+          <textarea id="agenda-notice" name="message" rows="6" required maxlength="4000">${escapeText(suggestedMessage)}</textarea></div>
+        <button type="submit" class="btn-primary">${cancellation ? 'Confirmer l’annulation et prévenir' : 'Mettre le message en file d’envoi'}</button>
         <p data-notice-status role="status"></p>
       </form>
     </section>`;
@@ -376,14 +386,16 @@ host.addEventListener('click', (event) => {
   } else if (action === 'show-day') {
     calendarFocusId = current.id;
     screen = 'calendar';
-  } else if (action === 'notice') {
+  } else if (action === 'notice' || action === 'cancel-notice') {
     noticeRequestId = crypto.randomUUID();
-    screen = 'notice';
+    screen = action;
   } else if (action === 'duplicate') {
     current = { ...current, id: crypto.randomUUID(), title: current.title.slice(0, 151) + ' (copie)',
       version: null, archived: false, published_at: null, stage: 'idea', registration: 'closed' };
     screen = 'new';
   } else if (['edit', 'detail', 'preview', 'preview-edit', 'registrations'].includes(action)) {
+    if (host.querySelector('form[data-notice-form][data-dirty]') &&
+        !confirm('Quitter ce message sans le mettre en file d’envoi ?')) return;
     screen = action;
   } else {
     if (!confirmations[action] || confirm(confirmations[action])) write(action, null, button);
@@ -416,20 +428,40 @@ host.addEventListener('submit', async (event) => {
     const button = form.querySelector('button[type="submit"]');
     const message = new FormData(form).get('message').trim();
     if (!userId || !current || !message || button.disabled) return;
-    if (!confirm('Mettre ce message en file d’envoi pour les inscrits et préinscrits ?')) return;
+    const cancellation = form.dataset.noticeForm === 'cancel-notice';
+    if (!confirm(cancellation ? 'Annuler cette activité et mettre l’avis en file pour les inscrits et préinscrits ?' :
+      'Mettre ce message en file d’envoi pour les inscrits et préinscrits ?')) return;
+    const attempt = generation;
     button.disabled = true;
     try {
-      const { data, error } = await client.rpc('l5d2lm_agenda_queue_notice', {
-        p_request_id: noticeRequestId, p_event_id: current.id, p_message: message
+      const { data, error } = await client.rpc(cancellation ? 'l5d2lm_agenda_cancel_and_notify' : 'l5d2lm_agenda_queue_notice', {
+        p_request_id: noticeRequestId, p_event_id: current.id, p_message: message,
+        ...(cancellation ? { p_version: current.version } : {})
       });
       if (error) throw error;
-      if (!form.isConnected) return;
-      const count = Number(data);
-      status.textContent = count ? `Message mis en file pour ${count} personne${count === 1 ? '' : 's'}.` :
+      if (attempt !== generation) return;
+      const count = Number(cancellation ? data.queued_count : data);
+      const result = count ? `Message mis en file pour ${count} personne${count === 1 ? '' : 's'}.` :
         'Aucune inscription active pour ce message.';
+      if (cancellation) {
+        const activity = data.activity;
+        entries = entries.map((entry) => entry.id === activity.id ? activity : entry);
+        if (form.isConnected) {
+          current = activity;
+          screen = 'detail';
+          report('Activité annulée. ' + result);
+          render(true);
+        }
+        return;
+      }
+      if (!form.isConnected) return;
+      status.textContent = result;
+      form.removeAttribute('data-dirty');
       form.querySelector('textarea').readOnly = true;
-    } catch {
-      if (form.isConnected) status.textContent = 'L’envoi n’a pas pu être mis en file. Réessayez.';
+    } catch (error) {
+      if (form.isConnected) status.textContent = error.code === 'PT409'
+        ? 'L’activité a changé. Actualise ton agenda avant de réessayer.'
+        : 'L’opération n’a pas été confirmée. Réessaie.';
       button.disabled = false;
     }
     return;

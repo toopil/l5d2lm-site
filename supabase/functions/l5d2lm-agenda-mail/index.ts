@@ -107,6 +107,14 @@ Deno.serve(async (request) => {
     else retry += 1;
   }
   for (const job of attendeeJobs ?? []) {
+    try {
+      const pending = await rpc('l5d2lm_agenda_attendee_mail_pending', { p_id: job.message_id, p_lease: job.lease });
+      if (!pending.ok) throw new Error('État du message indisponible.');
+      if (await pending.json() !== true) continue;
+    } catch {
+      retry += 1;
+      continue;
+    }
     const activityUrl = new URL('../../l5d2lm-agenda.html', agendaUrl);
     activityUrl.searchParams.set('activite', job.event_id);
     const cancelUrl = new URL(activityUrl);
