@@ -36,7 +36,7 @@ function render(focus = false) {
     if (renderedDetail !== detailKey) {
       renderedDetail = detailKey;
       detailHost.innerHTML = '<p><a href="l5d2lm-agenda.html">Revenir à l’agenda</a></p>' +
-        (entry ? eventDetails(entry, 'l5d2lm-contact.html', 'public') :
+        (entry ? eventDetails(entry, 'l5d2lm-contact.html', 'public', new URL(detailLink(entry.id), location.href).href) :
           '<h2 tabindex="-1">Activité indisponible</h2><p>Cette activité est introuvable ou a été retirée de l’agenda.</p>');
     }
     if (focus) detailHost.querySelector('h2').focus();

@@ -17,7 +17,9 @@ export function bindRegistrationForm(host, submitRegistration) {
       });
       form.reset();
       fieldset.hidden = true;
-      message.textContent = 'Votre demande a bien été enregistrée.';
+      message.textContent = form.dataset.preregistration === 'true'
+        ? 'Votre demande de préinscription a bien été enregistrée.'
+        : 'Votre demande d’inscription a bien été enregistrée.';
     } catch (error) {
       message.textContent = ({
         PT409: 'Les inscriptions en ligne sont fermées pour cette activité.',

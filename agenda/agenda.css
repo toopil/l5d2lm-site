@@ -90,8 +90,19 @@
 }
 .agenda-mark-idea { border-style: dotted; }
 .agenda-mark-planning { border-style: dashed; }
+.agenda-mark-finished { background: transparent; }
 .agenda-mark-full { border-width: 3px; }
 .agenda-mark-cancelled { background: linear-gradient(135deg, transparent 37%, #50443c 38% 62%, transparent 63%); }
+.agenda-legend { border-top: 1px solid var(--agenda-line); }
+.agenda-legend-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: .25rem .75rem;
+  margin: 0 0 .75rem;
+  padding: 0;
+  list-style: none;
+}
+.agenda-legend-key li { display: flex; align-items: center; gap: .5rem; }
 
 .agenda .agenda-event {
   display: flex;

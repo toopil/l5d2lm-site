@@ -1,3 +1,5 @@
+import { calendarFile } from './calendar-file.js';
+
 export const categories = {
   'massage-intuitif': ['Massage intuitif', '#bc8379', '50%'],
   'massage-eclair': ['Massage éclair', '#d1ad58', '45% 10%'],
@@ -90,7 +92,7 @@ export function eventRow(entry, isPrivate, link = '') {
   return `<button class="agenda-event" type="button" data-event="${escapeText(entry.id)}">${content}</button>`;
 }
 
-export function eventDetails(entry, contactUrl, registrationView) {
+export function eventDetails(entry, contactUrl, registrationView, publicEventUrl) {
   const info = entry.stage !== 'cancelled' && safeUrl(entry.info_url);
   const canRegister = !['cancelled', 'finished'].includes(entry.stage) &&
     ['open', 'preopen'].includes(entry.registration);
@@ -100,6 +102,7 @@ export function eventDetails(entry, contactUrl, registrationView) {
   const category = categories[entry.category]?.[0] ?? categories.autre[0];
   const contact = !signup && !inlineSignup && !['cancelled', 'finished'].includes(entry.stage);
   const photo = safePhotoUrl(entry.photo_url);
+  const calendar = registrationView === 'public' ? calendarFile(entry, publicEventUrl) : '';
   return `<article class="agenda-panel">
     <p class="agenda-toolbar">${mark(entry)} <span>${escapeText(category)}</span></p>
     <h2 tabindex="-1">${escapeText(entry.title)}</h2>
@@ -115,10 +118,13 @@ export function eventDetails(entry, contactUrl, registrationView) {
       ${signup ? `<a class="btn btn-primary" href="${escapeText(signup)}" rel="noreferrer">${signupLabel}</a>` : ''}
       ${info ? `<a class="btn" href="${escapeText(info)}" rel="noreferrer">Informations pratiques</a>` : ''}
       ${contact ? `<a class="btn" href="${contactUrl}">Contact</a>` : ''}
+      ${calendar ? `<a class="btn" download="activite-l5d2lm.ics"
+        href="data:text/calendar;charset=utf-8,${encodeURIComponent(calendar)}">Ajouter à mon agenda</a>` : ''}
     </div>
     ${inlineSignup === 'public' ? `<details class="agenda-signup">
       <summary>${signupLabel}</summary>
-      <form class="agenda-form" data-registration-form="${escapeText(entry.id)}">
+      <form class="agenda-form" data-registration-form="${escapeText(entry.id)}"
+        data-preregistration="${entry.registration === 'preopen'}">
         <fieldset>
           <div class="agenda-field"><label for="registration-name">Nom et prénom</label>
             <input id="registration-name" name="name" autocomplete="name" required maxlength="120"></div>
@@ -143,6 +149,7 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
   let selected = '';
   let view = 'month';
   let filtersOpen = false;
+  let legendOpen = false;
   let all = [];
 
   function render(focusSelector) {
@@ -182,7 +189,7 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
         <button type="button" data-view="month" aria-pressed="${view === 'month'}">Mois</button>
         <button type="button" data-view="list" aria-pressed="${view === 'list'}">Liste</button>
       </div>
-      <details ${filtersOpen ? 'open' : ''}>
+      <details data-agenda-filters ${filtersOpen ? 'open' : ''}>
         <summary>Catégories${filter.size === choices.length ? '' : ` (${filter.size}/${choices.length})`}</summary>
         <div class="agenda-toolbar agenda-filters">
           ${choices.map((key) => `<button type="button" data-category="${key}" aria-pressed="${filter.has(key)}">
@@ -193,8 +200,19 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
       ${view === 'month' ? `<div class="agenda-grid">
         ${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((day) => `<span class="agenda-weekday">${day}</span>`).join('')}
         ${'<span aria-hidden="true"></span>'.repeat(offset)}${dayCells.join('')}
-      </div>
-      <p class="agenda-hint">Pointillés · Émergence / Tirets · Construction / Trait plein · Confirmé / Contour épais · Complet</p>` : ''}
+      </div>` : ''}
+      <details class="agenda-legend" ${legendOpen ? 'open' : ''}>
+        <summary>Légende des symboles</summary>
+        <p><strong>Formes et couleurs</strong></p>
+        <ul class="agenda-legend-key">
+          ${choices.map((key) => `<li>${mark({ category: key })} ${categories[key][0]}</li>`).join('')}
+        </ul>
+        <p><strong>Avancement et inscriptions</strong></p>
+        <ul class="agenda-legend-key">
+          ${Object.entries(stages).map(([stage, label]) => `<li>${mark({ category: 'autre', stage })} ${label}</li>`).join('')}
+          <li>${mark({ category: 'autre', stage: 'confirmed', registration: 'full' })} Complet</li>
+        </ul>
+      </details>
     </section>
     <section>
       <div class="agenda-toolbar"><h2>${selected ? formatDay(selected) : 'Activités du mois'}</h2>
@@ -203,8 +221,11 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
     </section>
     ${undated.length ? `<section><h2>Dates à définir</h2>${rows(undated)}</section>` : ''}`;
 
-    host.querySelector('details').addEventListener('toggle', (event) => {
+    host.querySelector('[data-agenda-filters]').addEventListener('toggle', (event) => {
       filtersOpen = event.target.open;
+    });
+    host.querySelector('.agenda-legend').addEventListener('toggle', (event) => {
+      legendOpen = event.target.open;
     });
     if (focusSelector) host.querySelector(focusSelector)?.focus();
   }
