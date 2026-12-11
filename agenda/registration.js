@@ -20,7 +20,7 @@ export function bindRegistrationForm(host, submitRegistration) {
       message.textContent = form.dataset.preregistration === 'true'
         ? 'Votre demande de préinscription a bien été enregistrée.'
         : form.dataset.limited === 'true'
-          ? 'Votre demande a bien été enregistrée. Le statut de votre place est envoyé par e-mail.'
+          ? 'Votre demande a bien été enregistrée. Votre place reste à confirmer.'
           : 'Votre demande d’inscription a bien été enregistrée.';
     } catch (error) {
       message.textContent = ({

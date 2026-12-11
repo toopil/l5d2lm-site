@@ -249,7 +249,7 @@ function render(focus = false) {
     host.innerHTML = `<section class="agenda-panel">
       <button type="button" data-action="detail">Retour à l’activité</button>
       <h2 tabindex="-1">${label} · ${escapeText(current.title)}</h2>
-      <p>Les personnes inscrites et préinscrites recevront ton message par e-mail.</p>
+      <p>Ce message est destiné aux personnes inscrites et préinscrites.</p>
       ${cancellation && current.published_at ? '<p>La fiche publique affichera « Annulé ».</p>' : ''}
       <form class="agenda-form" data-notice-form="${screen}">
         <div class="agenda-field"><label for="agenda-notice">Message</label>
