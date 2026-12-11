@@ -2,7 +2,7 @@ import {
   categories, stages, registrationLabels, escapeText, eventDetails, formatDay, safeUrl, safePhotoUrl
 } from '../../agenda/calendar.js';
 
-const defaults = { category: 'jeu-danse', stage: 'idea', registration: 'closed' };
+const defaults = { category: 'jeu-danse', stage: 'idea', registration: 'closed', waitlist_enabled: true };
 
 export function isPublishable(entry) {
   return !entry.archived && entry.category !== 'personnel' &&
@@ -41,6 +41,10 @@ export function eventForm(entry, fromPreview = false) {
       ${input('address', 'Adresse du lieu (facultative)', 'text', 'maxlength="300"')}
       ${select('stage', 'Avancement', stages)}
       ${textarea('description', 'Description publique', 8000)}
+      <details ${values.practical_info ? 'open' : ''}>
+        <summary>Infos pratiques</summary>
+        ${textarea('practical_info', 'Point de rendez-vous, accès et matériel à prévoir', 4000)}
+      </details>
       <details ${values.photo_url ? 'open' : ''}>
         <summary>Photo de l’activité</summary>
         ${input('photo_url', 'Lien HTTPS vers une photo publique', 'url', 'maxlength="2000"')}
@@ -53,6 +57,9 @@ export function eventForm(entry, fromPreview = false) {
         ${select('registration', 'Inscriptions', registrationLabels)}
         ${select('registration_destination', 'Où les visiteurs s’inscrivent',
           { agenda: 'Directement sur l’agenda', external: 'Via un formulaire externe' }, registrationDestination)}
+        ${input('capacity', 'Nombre de places (facultatif)', 'number', 'min="1" max="2147483647" step="1"')}
+        ${checkbox('waitlist_enabled', 'Ouvrir une liste d’attente quand l’activité est complète')}
+        <p class="agenda-hint">La jauge s’applique aux inscriptions dans l’agenda après publication.</p>
         <div data-external-signup ${registrationDestination === 'agenda' ? 'hidden' : ''}>
           ${input('registration_url', 'Lien d’inscription ou de préinscription', 'url',
             registrationDestination === 'external' ? 'maxlength="2000"' : 'maxlength="2000" disabled')}
@@ -100,6 +107,8 @@ export function readEventForm(form) {
   for (const key of ['start_date', 'end_date', 'start_time', 'end_time', 'deadline_fixed']) {
     fields[key] ||= null;
   }
+  fields.capacity = fields.capacity ? Number(fields.capacity) : null;
+  fields.waitlist_enabled = fields.waitlist_enabled === 'on';
   fields.date_approximate = fields.date_approximate === 'on';
   fields.decision_resolved = fields.decision_resolved === 'on';
   fields.deadline_months = fields.deadline_mode === 'relative' ? Number(fields.deadline_months) : null;
@@ -128,11 +137,13 @@ export function privateDetails(entry, preview = false, counts = null) {
     `<button type="button" data-action="${name}"${primary ? ' class="btn-primary"' : ''}>${label}</button>`;
   const quantity = (amount, label) => `${Number(amount)} ${label}${Number(amount) === 1 ? '' : 's'}`;
   if (preview) {
+    const bookingFull = Boolean(entry.capacity && counts && !entry.registration_url &&
+      entry.registration === 'open' && counts.registrations >= entry.capacity);
     return `<div class="agenda-toolbar">${action('detail', 'Retour à la fiche privée')}
       ${action('preview-edit', 'Modifier avant publication')}
       ${action('publish', entry.published_at ? 'Republier cette version' : 'Publier cette activité', true)}</div>
       <p>Aperçu de la version qui sera publiée.</p>
-      ${eventDetails(entry, '../../l5d2lm-contact.html', 'preview')}`;
+      ${eventDetails({ ...entry, booking_full: bookingFull }, '../../l5d2lm-contact.html', 'preview')}`;
   }
   return `<div class="agenda-toolbar">${action('back', 'Retour à la liste')}
       ${entry.start_date && !entry.archived ? action('show-day', 'Voir dans mon calendrier') : ''}</div>
@@ -141,7 +152,11 @@ export function privateDetails(entry, preview = false, counts = null) {
       <h2>Organisation privée</h2>
       <p>${entry.archived ? 'Archivée' : entry.published_at ? 'Une version est publiée' : 'Privée'}</p>
       ${counts ? `<p><strong>Inscriptions dans l’agenda</strong> · ${quantity(counts.registrations, 'inscription')}
-        · ${quantity(counts.preregistrations, 'préinscription')}</p>${action('registrations', 'Voir les inscriptions')}` :
+        · ${quantity(counts.preregistrations, 'préinscription')}
+        ${counts.waiting ? ' · ' + Number(counts.waiting) + ' en liste d’attente' : ''}</p>
+        ${entry.capacity ? `<p><strong>${Number(counts.registrations)} / ${Number(entry.capacity)}</strong> places prises</p>` : ''}
+        <div class="agenda-toolbar">${action('registrations', 'Voir les inscriptions')}
+          ${counts.registrations || counts.preregistrations ? action('notice', 'Prévenir les inscrits') : ''}</div>` :
         '<p>Le suivi des inscriptions est indisponible.</p>'}
       ${entry.private_notes ? `<p class="agenda-text">${escapeText(entry.private_notes)}</p>` : ''}
       ${entry.decision ? `<p><strong>Décision ${entry.decision_resolved ? 'traitée' : 'à prendre'}</strong>

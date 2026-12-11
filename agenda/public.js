@@ -1,32 +1,53 @@
 import { createCalendar, eventDetails } from './calendar.js';
-import { bindRegistrationForm } from './registration.js';
+import { bindRegistrationForm, showCancellationForm } from './registration.js';
 
 const root = document.querySelector('[data-agenda-public]');
 const status = document.querySelector('[data-agenda-status]');
 const calendarHost = document.createElement('div');
 const detailHost = document.createElement('div');
-root.append(calendarHost, detailHost);
+const cancellationHost = document.createElement('div');
+cancellationHost.hidden = true;
+root.append(calendarHost, detailHost, cancellationHost);
 
 const detailLink = (id) => '?activite=' + encodeURIComponent(id);
 const showCalendar = createCalendar(calendarHost, { eventLink: detailLink });
 const { url, publishableKey } = window.l5d2lmSupabaseConfig ?? {};
-const fields = 'id,title,category,stage,registration,start_date,end_date,start_time,end_time,place,address,photo_url,photo_alt,description,price,info_url,registration_url';
+const fields = 'id,title,category,stage,registration,start_date,end_date,start_time,end_time,place,address,photo_url,photo_alt,description,practical_info,capacity,waitlist_enabled,booking_full,price,info_url,registration_url';
 let entries = [];
 let request;
 let renderedDetail;
 
-bindRegistrationForm(detailHost, async (fields) => {
-  const endpoint = new URL('/rest/v1/rpc/l5d2lm_agenda_register', url);
+async function submitPublicAction(name, fields) {
+  const endpoint = new URL('/rest/v1/rpc/' + name, url);
   const response = await fetch(endpoint, {
     method: 'POST', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(15_000),
     headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
     body: JSON.stringify(fields)
   });
   if (!response.ok) throw await response.json();
-  if (await response.json() !== true) throw new Error('Inscription non confirmée.');
+  return response.json();
+}
+
+bindRegistrationForm(detailHost, async (fields) => {
+  if (await submitPublicAction('l5d2lm_agenda_register', fields) !== true) throw new Error('Inscription non confirmée.');
 });
 
+function showCancellation() {
+  const token = new URLSearchParams(location.hash.slice(1)).get('desistement');
+  cancellationHost.hidden = !token;
+  if (!token) return false;
+  calendarHost.hidden = detailHost.hidden = status.hidden = true;
+  if (cancellationHost.dataset.token !== token) {
+    cancellationHost.dataset.token = token;
+    showCancellationForm(cancellationHost, () =>
+      /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token) &&
+      submitPublicAction('l5d2lm_agenda_cancel_registration', { p_token: token }), 'l5d2lm-agenda.html');
+  }
+  return true;
+}
+
 function render(focus = false) {
+  if (showCancellation()) return;
   const id = new URL(location.href).searchParams.get('activite');
   const entry = entries.find((item) => item.id === id);
   detailHost.hidden = !id;
@@ -49,6 +70,7 @@ function render(focus = false) {
 
 async function refresh(focus = false) {
   request?.abort();
+  if (showCancellation()) return;
   const controller = new AbortController();
   request = controller;
   try {
@@ -102,6 +124,7 @@ window.addEventListener('popstate', () => {
   render(true);
   refresh();
 });
+window.addEventListener('hashchange', () => refresh(true));
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) refresh();
 });

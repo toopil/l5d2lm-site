@@ -4,9 +4,19 @@ type MailJob = {
   registration_id: string;
   lease: string;
   event_title: string;
-  kind: 'registration' | 'preregistration';
+  kind: 'registration' | 'preregistration' | 'waitlist';
   owner_id: string;
   recipient: string;
+};
+
+type AttendeeJob = {
+  message_id: string;
+  lease: string;
+  event_id: string;
+  recipient: string;
+  subject: string;
+  body: string;
+  cancel_token: string;
 };
 
 const json = (body: object, status = 200) =>
@@ -48,50 +58,64 @@ Deno.serve(async (request) => {
     signal: AbortSignal.timeout(8_000),
   });
 
-  let jobs: MailJob[];
-  try {
-    const response = await rpc('l5d2lm_agenda_claim_registration_mail');
-    if (!response.ok) return json({ error: 'queue_unavailable' }, 502);
-    jobs = await response.json();
-  } catch {
-    return json({ error: 'queue_unavailable' }, 502);
+  async function claim<T>(name: string): Promise<T[] | null> {
+    try {
+      const response = await rpc(name);
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
   }
 
-  let delivered = 0;
-  let retry = 0;
-  for (const job of jobs) {
+  const [organizerJobs, attendeeJobs] = await Promise.all([
+    claim<MailJob>('l5d2lm_agenda_claim_registration_mail'),
+    claim<AttendeeJob>('l5d2lm_agenda_claim_attendee_mail')
+  ]);
+  if (!organizerJobs && !attendeeJobs) return json({ error: 'queue_unavailable' }, 502);
+
+  async function deliver(id: string, lease: string, key: string, recipient: string,
+    subject: string, text: string, ack: string) {
     try {
-      const kind = job.kind === 'preregistration' ? 'préinscription' : 'inscription';
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + resendKey,
           'Content-Type': 'application/json',
-          'Idempotency-Key': 'l5d2lm/agenda/' + job.registration_id,
+          'Idempotency-Key': key,
         },
-        body: JSON.stringify({
-          from: sender,
-          to: [job.owner_id === notificationOwner && notificationAddress ? notificationAddress : job.recipient],
-          subject: `L5D2LM · Nouvelle ${kind}`,
-          text: `Une nouvelle ${kind} a été enregistrée pour « ${job.event_title} ».\n\nRetrouve les inscriptions et le nombre de personnes dans Mon agenda.\n${agendaUrl}`,
-        }),
+        body: JSON.stringify({ from: sender, to: [recipient], subject, text }),
         signal: AbortSignal.timeout(8_000),
       });
-      if (!response.ok) {
-        retry += 1;
-        continue;
-      }
-
-      const finished = await rpc('l5d2lm_agenda_finish_registration_mail', {
-        p_id: job.registration_id,
-        p_lease: job.lease,
-      });
-      if (finished.ok) delivered += 1;
-      else retry += 1;
+      if (!response.ok) return false;
+      return (await rpc(ack, { p_id: id, p_lease: lease })).ok;
     } catch {
-      retry += 1;
+      return false;
     }
   }
 
+  let delivered = 0;
+  let retry = Number(!organizerJobs) + Number(!attendeeJobs);
+  for (const job of organizerJobs ?? []) {
+    const kind = job.kind === 'waitlist' ? 'demande en liste d’attente' :
+      job.kind === 'preregistration' ? 'préinscription' : 'inscription';
+    const recipient = job.owner_id === notificationOwner && notificationAddress ? notificationAddress : job.recipient;
+    const sent = await deliver(job.registration_id, job.lease, 'l5d2lm/agenda/' + job.registration_id, recipient,
+      `L5D2LM · Nouvelle ${kind}`,
+      `Une nouvelle ${kind} a été enregistrée pour « ${job.event_title} ».\n\nRetrouve les inscriptions dans Mon agenda.\n${agendaUrl}`,
+      'l5d2lm_agenda_finish_registration_mail');
+    if (sent) delivered += 1;
+    else retry += 1;
+  }
+  for (const job of attendeeJobs ?? []) {
+    const activityUrl = new URL('../../l5d2lm-agenda.html', agendaUrl);
+    activityUrl.searchParams.set('activite', job.event_id);
+    const cancelUrl = new URL(activityUrl);
+    cancelUrl.hash = new URLSearchParams({ desistement: job.cancel_token }).toString();
+    const text = `${job.body}\n\nFiche de l’activité\n${activityUrl}\n\nSe désister\n${cancelUrl}`;
+    const sent = await deliver(job.message_id, job.lease, 'l5d2lm/agenda/participant/' + job.message_id,
+      job.recipient, 'L5D2LM · ' + job.subject, text, 'l5d2lm_agenda_finish_attendee_mail');
+    if (sent) delivered += 1;
+    else retry += 1;
+  }
   return json({ delivered, retry }, retry ? 502 : 200);
 });

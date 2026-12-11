@@ -123,6 +123,7 @@
 .agenda .agenda-event:hover { border-color: var(--agenda-green); }
 .agenda-event span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .agenda-event strong, .agenda-event small { display: block; }
+.agenda-event .agenda-event-date { color: var(--ink); font-weight: 600; }
 .agenda-event .agenda-mark { width: 1.4rem; height: 1.4rem; }
 .agenda-hint, .agenda small { font-size: .8rem; color: var(--muted); }
 .agenda-text { white-space: pre-wrap; }

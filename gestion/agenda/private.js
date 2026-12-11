@@ -25,6 +25,7 @@ let screen = 'home';
 let returnScreen = 'home';
 let current;
 let calendarFocusId;
+let noticeRequestId;
 let calendarHost;
 let showCalendar;
 
@@ -39,6 +40,7 @@ function lock(message, showLogin = true) {
   userId = null;
   current = null;
   calendarFocusId = null;
+  noticeRequestId = null;
   screen = returnScreen = 'home';
   entries = [];
   registrationCounts = null;
@@ -75,9 +77,15 @@ async function loadEntries() {
 }
 
 async function loadRegistrationCounts() {
-  const { data, error } = await client.rpc('l5d2lm_agenda_registration_counts');
+  const [{ data, error }, waiting] = await Promise.all([
+    client.rpc('l5d2lm_agenda_registration_counts'), client.rpc('l5d2lm_agenda_waitlist_counts')
+  ]);
   if (error || !Array.isArray(data)) return null;
-  return new Map(data.map((row) => [row.event_id, row]));
+  const counts = new Map(data.map((row) => [row.event_id, row]));
+  for (const row of waiting.data ?? []) {
+    counts.set(row.event_id, { ...(counts.get(row.event_id) ?? { registrations: 0, preregistrations: 0 }), waiting: row.waiting });
+  }
+  return counts;
 }
 
 function countsFor(id) {
@@ -90,7 +98,7 @@ async function loadRegistrations(entry) {
     const participants = [];
     let after;
     for (;;) {
-      let query = client.from('l5d2lm_agenda_registrations').select('id,full_name,email,kind,created_at')
+      let query = client.from('l5d2lm_agenda_registrations').select('id,full_name,email,kind,created_at,cancelled_at')
         .eq('event_id', entry.id).order('id').limit(100);
       if (after) query = query.gt('id', after);
       const { data, error } = await query;
@@ -104,7 +112,8 @@ async function loadRegistrations(entry) {
     participants.sort((a, b) => b.created_at.localeCompare(a.created_at));
     result.innerHTML = participants.length ? `<ul>${participants.map((person) =>
       `<li><strong>${escapeText(person.full_name)}</strong> · ${escapeText(person.email)}
-        <small> · ${person.kind === 'preregistration' ? 'Préinscription' : 'Inscription'}</small></li>`).join('')}</ul>` :
+        <small> · ${person.cancelled_at ? 'Désistement' : person.kind === 'waitlist' ? 'Liste d’attente' :
+          person.kind === 'preregistration' ? 'Préinscription' : 'Inscription'}</small></li>`).join('')}</ul>` :
       '<p>Aucune inscription pour cette activité.</p>';
   } catch {
     if (result.isConnected) result.textContent = 'Impossible de charger les inscriptions.';
@@ -227,6 +236,18 @@ function render(focus = false) {
       <div data-registrant-list aria-live="polite">Chargement…</div>
     </section>`;
     loadRegistrations(current);
+  } else if (screen === 'notice') {
+    host.innerHTML = `<section class="agenda-panel">
+      <button type="button" data-action="detail">Retour à l’activité</button>
+      <h2 tabindex="-1">Prévenir les inscrits · ${escapeText(current.title)}</h2>
+      <p>Les personnes inscrites et préinscrites recevront ton message par e-mail.</p>
+      <form class="agenda-form" data-notice-form>
+        <div class="agenda-field"><label for="agenda-notice">Message</label>
+          <textarea id="agenda-notice" name="message" rows="6" required maxlength="4000"></textarea></div>
+        <button type="submit" class="btn-primary">Mettre le message en file d’envoi</button>
+        <p data-notice-status role="status"></p>
+      </form>
+    </section>`;
   } else if (screen === 'detail' || screen === 'preview') {
     host.innerHTML = privateDetails(current, screen === 'preview', countsFor(current.id));
   }
@@ -355,6 +376,9 @@ host.addEventListener('click', (event) => {
   } else if (action === 'show-day') {
     calendarFocusId = current.id;
     screen = 'calendar';
+  } else if (action === 'notice') {
+    noticeRequestId = crypto.randomUUID();
+    screen = 'notice';
   } else if (action === 'duplicate') {
     current = { ...current, id: crypto.randomUUID(), title: current.title.slice(0, 151) + ' (copie)',
       version: null, archived: false, published_at: null, stage: 'idea', registration: 'closed' };
@@ -384,8 +408,32 @@ host.addEventListener('change', (event) => {
     form.elements.registration_url.disabled = !isExternal;
   }
 });
-host.addEventListener('submit', (event) => {
+host.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (event.target.matches('[data-notice-form]')) {
+    const form = event.target;
+    const status = form.querySelector('[data-notice-status]');
+    const button = form.querySelector('button[type="submit"]');
+    const message = new FormData(form).get('message').trim();
+    if (!userId || !current || !message || button.disabled) return;
+    if (!confirm('Mettre ce message en file d’envoi pour les inscrits et préinscrits ?')) return;
+    button.disabled = true;
+    try {
+      const { data, error } = await client.rpc('l5d2lm_agenda_queue_notice', {
+        p_request_id: noticeRequestId, p_event_id: current.id, p_message: message
+      });
+      if (error) throw error;
+      if (!form.isConnected) return;
+      const count = Number(data);
+      status.textContent = count ? `Message mis en file pour ${count} personne${count === 1 ? '' : 's'}.` :
+        'Aucune inscription active pour ce message.';
+      form.querySelector('textarea').readOnly = true;
+    } catch {
+      if (form.isConnected) status.textContent = 'L’envoi n’a pas pu être mis en file. Réessayez.';
+      button.disabled = false;
+    }
+    return;
+  }
   try {
     const fields = readEventForm(event.target);
     write('save', fields, event.submitter);

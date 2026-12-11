@@ -22,6 +22,19 @@ export const registrationLabels = {
   closed: 'Fermées', preopen: 'Préinscriptions', open: 'Ouvertes', full: 'Complet'
 };
 
+const activityEnded = (entry) => ['cancelled', 'finished'].includes(entry.stage);
+const full = (entry) => !activityEnded(entry) && (entry.booking_full || entry.registration === 'full');
+const waiting = (entry) => !activityEnded(entry) && entry.booking_full &&
+  entry.waitlist_enabled && entry.registration === 'open' && !entry.registration_url;
+
+function registrationLabel(entry) {
+  if (activityEnded(entry)) return '';
+  if (waiting(entry)) return 'Complet · Liste d’attente';
+  if (full(entry)) return 'Complet';
+  if (entry.registration === 'open') return 'Inscriptions ouvertes';
+  return entry.registration === 'preopen' ? 'Préinscriptions' : 'Inscriptions fermées';
+}
+
 const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeText = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => escapes[char]);
 const civilDate = (date) => new Date(date + 'T12:00:00Z');
@@ -73,8 +86,8 @@ export function byDate(a, b) {
 function mark(entry) {
   const [, color, shape] = categories[entry.category] || categories.autre;
   const stage = Object.hasOwn(stages, entry.stage) ? entry.stage : 'confirmed';
-  const full = entry.registration === 'full' ? ' agenda-mark-full' : '';
-  return `<span aria-hidden="true" class="agenda-mark agenda-mark-${stage}${full}"
+  const border = full(entry) ? ' agenda-mark-full' : '';
+  return `<span aria-hidden="true" class="agenda-mark agenda-mark-${stage}${border}"
     style="--category-color:${color};--category-shape:${shape}"></span>`;
 }
 
@@ -82,11 +95,11 @@ export function eventRow(entry, isPrivate, link = '') {
   const category = categories[entry.category]?.[0] ?? categories.autre[0];
   const status = [
     category, stages[entry.stage],
-    entry.registration === 'full' ? 'Complet' : '',
+    isPrivate ? (full(entry) ? 'Complet' : '') : registrationLabel(entry),
     isPrivate ? (entry.published_at ? 'Publié' : 'Privé') : ''
   ].filter(Boolean).join(' · ');
   const content = `${mark(entry)}<span><strong>${escapeText(entry.title)}</strong>
-    <small>${escapeText(dateRange(entry))}${entry.place ? ' · ' + escapeText(entry.place) : ''}</small>
+    <small class="agenda-event-date">${escapeText(dateRange(entry))}${entry.place ? ' · ' + escapeText(entry.place) : ''}</small>
     <small>${escapeText(status)}</small></span>`;
   if (link) return `<a class="agenda-event" href="${escapeText(link)}">${content}</a>`;
   return `<button class="agenda-event" type="button" data-event="${escapeText(entry.id)}">${content}</button>`;
@@ -94,11 +107,12 @@ export function eventRow(entry, isPrivate, link = '') {
 
 export function eventDetails(entry, contactUrl, registrationView, publicEventUrl) {
   const info = entry.stage !== 'cancelled' && safeUrl(entry.info_url);
-  const canRegister = !['cancelled', 'finished'].includes(entry.stage) &&
-    ['open', 'preopen'].includes(entry.registration);
+  const canRegister = !activityEnded(entry) && ['open', 'preopen'].includes(entry.registration) &&
+    (!full(entry) || waiting(entry));
   const signup = canRegister && safeUrl(entry.registration_url);
   const inlineSignup = canRegister && !signup && registrationView;
-  const signupLabel = entry.registration === 'preopen' ? 'Se préinscrire' : 'S’inscrire';
+  const signupLabel = waiting(entry) ? 'Rejoindre la liste d’attente' :
+    entry.registration === 'preopen' ? 'Se préinscrire' : 'S’inscrire';
   const category = categories[entry.category]?.[0] ?? categories.autre[0];
   const contact = !signup && !inlineSignup && !['cancelled', 'finished'].includes(entry.stage);
   const photo = safePhotoUrl(entry.photo_url);
@@ -107,12 +121,13 @@ export function eventDetails(entry, contactUrl, registrationView, publicEventUrl
     <p class="agenda-toolbar">${mark(entry)} <span>${escapeText(category)}</span></p>
     <h2 tabindex="-1">${escapeText(entry.title)}</h2>
     <p><strong>${escapeText(stages[entry.stage])}</strong>
-      ${entry.registration === 'full' ? ' · Complet' : ''}</p>
+      ${registrationLabel(entry) ? ' · ' + registrationLabel(entry) : ''}</p>
     <p>${escapeText(dateRange(entry))}${entry.place ? ' · ' + escapeText(entry.place) : ''}</p>
     ${entry.address ? `<p class="agenda-text">${escapeText(entry.address)}</p>` : ''}
     ${photo ? `<img class="agenda-photo" src="${escapeText(photo)}" alt="${escapeText(entry.photo_alt)}"
       loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}
     ${entry.description ? `<p class="agenda-text">${escapeText(entry.description)}</p>` : ''}
+    ${entry.practical_info ? `<h3>Infos pratiques</h3><p class="agenda-text">${escapeText(entry.practical_info)}</p>` : ''}
     ${entry.price ? `<p>${escapeText(entry.price)}</p>` : ''}
     <div class="agenda-toolbar">
       ${signup ? `<a class="btn btn-primary" href="${escapeText(signup)}" rel="noreferrer">${signupLabel}</a>` : ''}
@@ -124,7 +139,7 @@ export function eventDetails(entry, contactUrl, registrationView, publicEventUrl
     ${inlineSignup === 'public' ? `<details class="agenda-signup">
       <summary>${signupLabel}</summary>
       <form class="agenda-form" data-registration-form="${escapeText(entry.id)}"
-        data-preregistration="${entry.registration === 'preopen'}">
+        data-preregistration="${entry.registration === 'preopen'}" data-limited="${Boolean(entry.capacity)}">
         <fieldset>
           <div class="agenda-field"><label for="registration-name">Nom et prénom</label>
             <input id="registration-name" name="name" autocomplete="name" required maxlength="120"></div>
@@ -173,8 +188,11 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
           ${count > 3 ? `<small>+${count - 3}</small>` : ''}</span></button>`);
       }
     }
+    const today = zurichToday();
+    const upcoming = !isPrivate && !selected && view === 'list' && month === today.slice(0, 7) + '-01';
+    const first = upcoming ? today : month;
     const inRange = listed.filter((entry) => selected ?
-      overlaps(entry, selected) : overlaps(entry, month, isoDate(last)));
+      overlaps(entry, selected) : overlaps(entry, first, isoDate(last)));
     const undated = isPrivate && !selected ? listed.filter((entry) => !entry.start_date) : [];
     const rows = (items) => items.map((entry) => eventRow(entry, isPrivate, eventLink?.(entry.id))).join('');
 
@@ -218,7 +236,7 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
     </section>
     ${isPrivate ? '' : `<section class="agenda-panel" aria-label="Catégories et légende">${disclosures}</section>`}
     <section>
-      <div class="agenda-toolbar"><h2>${selected ? formatDay(selected) : 'Activités du mois'}</h2>
+      <div class="agenda-toolbar"><h2>${selected ? formatDay(selected) : upcoming ? 'Prochaines activités' : 'Activités du mois'}</h2>
         ${selected ? '<button type="button" data-clear>Tout le mois</button>' : ''}</div>
       ${inRange.length ? rows(inRange) : '<p>Aucune activité pour cette période.</p>'}
     </section>

@@ -75,6 +75,7 @@ export function calendarFile(entry, url = '', now = new Date()) {
 
   const dateType = allDay ? ';VALUE=DATE' : '';
   const place = [entry.place, entry.address].filter(Boolean).join(' · ');
+  const description = [entry.description, entry.practical_info].filter(Boolean).join('\n\n');
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -87,7 +88,7 @@ export function calendarFile(entry, url = '', now = new Date()) {
     'SUMMARY:' + escapeCalendarText(entry.title),
     'STATUS:' + (entry.stage === 'confirmed' ? 'CONFIRMED' : 'TENTATIVE'),
     ...(place ? ['LOCATION:' + escapeCalendarText(place)] : []),
-    ...(entry.description ? ['DESCRIPTION:' + escapeCalendarText(entry.description)] : []),
+    ...(description ? ['DESCRIPTION:' + escapeCalendarText(description)] : []),
     ...(/^https?:\/\/[^\s]+$/.test(url) ? ['URL:' + url] : []),
     'END:VEVENT',
     'END:VCALENDAR',
