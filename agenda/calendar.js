@@ -149,7 +149,7 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
   let selected = '';
   let view = 'month';
   let filtersOpen = false;
-  let legendOpen = false;
+  let legendOpen = !isPrivate;
   let all = [];
 
   function render(focusSelector) {
@@ -197,10 +197,6 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
           <button type="button" data-all>Toutes les catégories</button>
         </div>
       </details>
-      ${view === 'month' ? `<div class="agenda-grid">
-        ${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((day) => `<span class="agenda-weekday">${day}</span>`).join('')}
-        ${'<span aria-hidden="true"></span>'.repeat(offset)}${dayCells.join('')}
-      </div>` : ''}
       <details class="agenda-legend" ${legendOpen ? 'open' : ''}>
         <summary>Légende des symboles</summary>
         <p><strong>Formes et couleurs</strong></p>
@@ -213,6 +209,10 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
           <li>${mark({ category: 'autre', stage: 'confirmed', registration: 'full' })} Complet</li>
         </ul>
       </details>
+      ${view === 'month' ? `<div class="agenda-grid">
+        ${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((day) => `<span class="agenda-weekday">${day}</span>`).join('')}
+        ${'<span aria-hidden="true"></span>'.repeat(offset)}${dayCells.join('')}
+      </div>` : ''}
     </section>
     <section>
       <div class="agenda-toolbar"><h2>${selected ? formatDay(selected) : 'Activités du mois'}</h2>

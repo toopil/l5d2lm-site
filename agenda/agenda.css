@@ -96,7 +96,7 @@
 .agenda-legend { border-top: 1px solid var(--agenda-line); }
 .agenda-legend-key {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   gap: .25rem .75rem;
   margin: 0 0 .75rem;
   padding: 0;
