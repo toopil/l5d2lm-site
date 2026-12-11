@@ -19,6 +19,14 @@ create table public.l5d2lm_agenda_events (
   start_time time check (start_time < time '24:00'),
   end_time time check (end_time < time '24:00'),
   place text not null default '' check (char_length(place) <= 200),
+  address text not null default '' check (char_length(address) <= 300),
+  photo_url text constraint agenda_public_photo_url check (
+    char_length(photo_url) <= 2000
+    and photo_url ~* '^https://[^/@?#[:space:][:cntrl:]]+([/?#][^[:space:][:cntrl:]]*)?$'
+    and photo_url !~* '/storage/v1/(object|render/image)/(sign|authenticated)/'
+    and photo_url !~* '/l5d2lm-(private-originals|admin-thumbnails)([/#?]|$)'
+  ),
+  photo_alt text not null default '' check (char_length(photo_alt) <= 200),
   description text not null default '' check (char_length(description) <= 8000),
   price text not null default '' check (char_length(price) <= 160),
   info_url text check (char_length(info_url) <= 2000 and info_url ~* '^https?://[^[:space:][:cntrl:]]+$'),
@@ -74,6 +82,9 @@ create table public.l5d2lm_agenda_public (
   start_time time,
   end_time time,
   place text not null,
+  address text not null,
+  photo_url text,
+  photo_alt text not null,
   description text not null,
   price text not null,
   info_url text,
@@ -146,6 +157,9 @@ begin
     entry.start_time := (p_fields ->> 'start_time')::time;
     entry.end_time := (p_fields ->> 'end_time')::time;
     entry.place := coalesce(p_fields ->> 'place', '');
+    entry.address := coalesce(p_fields ->> 'address', '');
+    entry.photo_url := p_fields ->> 'photo_url';
+    entry.photo_alt := coalesce(p_fields ->> 'photo_alt', '');
     entry.description := coalesce(p_fields ->> 'description', '');
     entry.price := coalesce(p_fields ->> 'price', '');
     entry.info_url := p_fields ->> 'info_url';
@@ -175,17 +189,20 @@ begin
     end if;
     insert into public.l5d2lm_agenda_public (
       id, title, category, stage, registration, start_date, end_date, start_time,
-      end_time, place, description, price, info_url, registration_url
+      end_time, place, address, photo_url, photo_alt, description, price, info_url, registration_url
     ) values (
       entry.id, entry.title, entry.category, entry.stage, entry.registration, entry.start_date,
-      entry.end_date, entry.start_time, entry.end_time, entry.place, entry.description,
+      entry.end_date, entry.start_time, entry.end_time, entry.place, entry.address,
+      entry.photo_url, entry.photo_alt, entry.description,
       entry.price, case when entry.stage <> 'cancelled' then entry.info_url end,
       case when entry.registration in ('open', 'preopen') then entry.registration_url end
     ) on conflict (id) do update set
       title = excluded.title, category = excluded.category, stage = excluded.stage,
       registration = excluded.registration, start_date = excluded.start_date,
       end_date = excluded.end_date, start_time = excluded.start_time, end_time = excluded.end_time,
-      place = excluded.place, description = excluded.description, price = excluded.price,
+      place = excluded.place, address = excluded.address,
+      photo_url = excluded.photo_url, photo_alt = excluded.photo_alt,
+      description = excluded.description, price = excluded.price,
       info_url = excluded.info_url, registration_url = excluded.registration_url;
     entry.published_at := now();
   elsif p_action = 'unpublish' or entry.archived or entry.category = 'personnel' then
@@ -201,7 +218,8 @@ begin
     title = entry.title, category = entry.category, stage = entry.stage,
     registration = entry.registration, start_date = entry.start_date, end_date = entry.end_date,
     date_approximate = entry.date_approximate, start_time = entry.start_time, end_time = entry.end_time,
-    place = entry.place, description = entry.description, price = entry.price, info_url = entry.info_url,
+    place = entry.place, address = entry.address, photo_url = entry.photo_url, photo_alt = entry.photo_alt,
+    description = entry.description, price = entry.price, info_url = entry.info_url,
     registration_url = entry.registration_url, private_notes = entry.private_notes,
     decision = entry.decision, decision_resolved = entry.decision_resolved,
     deadline_fixed = entry.deadline_fixed, deadline_months = entry.deadline_months,

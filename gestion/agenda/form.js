@@ -1,5 +1,5 @@
 import {
-  categories, stages, registrationLabels, escapeText, eventDetails, formatDay, safeUrl
+  categories, stages, registrationLabels, escapeText, eventDetails, formatDay, safeUrl, safePhotoUrl
 } from '../../agenda/calendar.js';
 
 const defaults = { category: 'jeu-danse', stage: 'idea', registration: 'closed' };
@@ -37,8 +37,14 @@ export function eventForm(entry, fromPreview = false) {
       <p class="agenda-hint">Horaires de Zurich. Laissez les dates vides pour une idée.</p>
       ${checkbox('date_approximate', 'Date ou période indicative')}
       ${input('place', 'Lieu ou commune', 'text', 'maxlength="200"')}
+      ${input('address', 'Adresse du lieu (facultative)', 'text', 'maxlength="300"')}
       ${select('stage', 'Avancement', stages)}
       ${textarea('description', 'Description publique', 8000)}
+      <details ${values.photo_url ? 'open' : ''}>
+        <summary>Photo de l’activité</summary>
+        ${input('photo_url', 'Lien HTTPS vers une photo publique', 'url', 'maxlength="2000"')}
+        ${input('photo_alt', 'Texte alternatif (facultatif)', 'text', 'maxlength="200"')}
+      </details>
       <details>
         <summary>Tarif, informations et inscriptions</summary>
         ${input('price', 'Tarif indicatif', 'text', 'maxlength="160"')}
@@ -70,13 +76,16 @@ export function eventForm(entry, fromPreview = false) {
 
 export function readEventForm(form) {
   const fields = Object.fromEntries(new FormData(form));
-  for (const key of ['title', 'place', 'price', 'decision', 'info_url', 'registration_url']) {
+  for (const key of ['title', 'place', 'address', 'photo_url', 'photo_alt', 'price', 'decision', 'info_url', 'registration_url']) {
     fields[key] = fields[key].trim();
   }
   for (const key of ['info_url', 'registration_url']) {
     if (fields[key] && !safeUrl(fields[key])) throw new Error('Utilisez une adresse HTTP ou HTTPS valide.');
     fields[key] = fields[key] ? safeUrl(fields[key]) : null;
   }
+  const photo = safePhotoUrl(fields.photo_url);
+  if (fields.photo_url && !photo) throw new Error('Choisissez un lien HTTPS vers une photo publique.');
+  fields.photo_url = photo || null;
   for (const key of ['start_date', 'end_date', 'start_time', 'end_time', 'deadline_fixed']) {
     fields[key] ||= null;
   }
@@ -113,7 +122,8 @@ export function privateDetails(entry, preview = false) {
       <p>Aperçu de la version qui sera publiée.</p>
       ${eventDetails(entry, '../../l5d2lm-contact.html')}`;
   }
-  return `${action('back', 'Retour à la liste')}
+  return `<div class="agenda-toolbar">${action('back', 'Retour à la liste')}
+      ${entry.start_date && !entry.archived ? action('show-day', 'Voir dans mon calendrier') : ''}</div>
     ${eventDetails(entry, '../../l5d2lm-contact.html')}
     <section class="agenda-panel">
       <h2>Organisation privée</h2>

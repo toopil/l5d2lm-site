@@ -6,6 +6,8 @@
 - `gestion/agenda/` est l’espace personnel installable. Le compte du site et la connexion dans `gestion/` servent aussi à l’agenda.
 - **Enregistrer** conserve le brouillon. **Prévisualiser la publication** puis **Publier cette activité** ou **Republier cette version** actualisent la fiche publique. **Dépublier** la retire. Une annulation reste visible sur une fiche annoncée et coupe ses liens. L’archivage retire la fiche et conserve son historique privé.
 - Depuis l’aperçu, **Modifier avant publication** ouvre le formulaire. **Enregistrer et revoir l’aperçu** recharge la fiche avec les derniers changements. La publication se confirme depuis cet aperçu.
+- Le lieu peut avoir une adresse. Une photo facultative utilise un lien HTTPS vers une image déjà publique, par exemple une photo publiée via Gestion. L’adresse et la photo apparaissent dans la fiche publique après publication.
+- **Voir dans mon calendrier** ouvre le jour de l’activité. Les symboles de catégorie s’affichent à la date des activités privées et des brouillons datés. L’agenda public affiche les symboles des fiches publiées.
 - La publication exige une activité non personnelle et une date ferme. La colonne `version` détecte les modifications concurrentes. Après un conflit, **Recharger l’agenda** récupère la version serveur. Si une confirmation a été perdue sur le réseau, vérifier la liste avant de recréer l’activité.
 - Le premier lot gère une décision par activité, avec une date fixe ou une échéance de un à quatre mois avant le début. Les mois calendaires se terminent au dernier jour valide. Les horaires sont civils, en Europe/Zurich. Le passage à l’heure d’été est vérifié côté serveur. Les heures répétées à l’automne sont affichées en heure locale.
 - Sur Android, ouvrir `gestion/agenda/` dans Chrome, terminer la connexion et revenir à l’agenda, puis utiliser le menu Chrome pour l’installer. Une connexion réseau est nécessaire pour lire et écrire. Le service worker reste dans le dossier de l’agenda privé et ne stocke aucune réponse.
@@ -43,4 +45,4 @@ pg_restore --dbname=service=l5d2lm-recette --data-only \
 
 Vérifier ensuite le nombre de fiches privées et publiques et les droits des comptes de recette.
 
-L’import des données du prototype, les pièces jointes intégrées, la suppression définitive et les notifications restent à définir. Les liens publics vers des documents existants sont pris en charge.
+L’import des données du prototype, le téléversement de pièces jointes depuis l’agenda, la suppression définitive et les notifications restent à définir. Les liens publics vers des documents existants sont pris en charge.

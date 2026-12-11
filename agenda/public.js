@@ -9,7 +9,7 @@ root.append(calendarHost, detailHost);
 const detailLink = (id) => '?activite=' + encodeURIComponent(id);
 const showCalendar = createCalendar(calendarHost, { eventLink: detailLink });
 const { url, publishableKey } = window.l5d2lmSupabaseConfig ?? {};
-const fields = 'id,title,category,stage,registration,start_date,end_date,start_time,end_time,place,description,price,info_url,registration_url';
+const fields = 'id,title,category,stage,registration,start_date,end_date,start_time,end_time,place,address,photo_url,photo_alt,description,price,info_url,registration_url';
 let entries = [];
 let request;
 
@@ -24,6 +24,7 @@ function render(focus = false) {
         '<h2 tabindex="-1">Activité indisponible</h2><p>Cette activité est introuvable ou a été retirée de l’agenda.</p>');
     if (focus) detailHost.querySelector('h2').focus();
   } else {
+    detailHost.replaceChildren();
     showCalendar(entries);
   }
 }

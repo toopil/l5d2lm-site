@@ -53,6 +53,15 @@ export function safeUrl(value) {
   }
 }
 
+export function safePhotoUrl(value) {
+  const link = safeUrl(value);
+  if (!link || !link.startsWith('https://')) return '';
+  const { pathname } = new URL(link);
+  const protectedStoragePath = /\/storage\/v1\/(?:object|render\/image)\/(?:sign|authenticated)\//i;
+  const privateBucket = /\/l5d2lm-(?:private-originals|admin-thumbnails)(?:\/|$)/i;
+  return protectedStoragePath.test(pathname) || privateBucket.test(pathname) ? '' : link;
+}
+
 export function byDate(a, b) {
   return (a.start_date ?? '9999-12-31').localeCompare(b.start_date ?? '9999-12-31') ||
     (a.start_time ?? '').localeCompare(b.start_time ?? '') ||
@@ -87,12 +96,16 @@ export function eventDetails(entry, contactUrl) {
     ['open', 'preopen'].includes(entry.registration) && safeUrl(entry.registration_url);
   const category = categories[entry.category]?.[0] ?? categories.autre[0];
   const contact = !signup && !['cancelled', 'finished'].includes(entry.stage);
+  const photo = safePhotoUrl(entry.photo_url);
   return `<article class="agenda-panel">
     <p class="agenda-toolbar">${mark(entry)} <span>${escapeText(category)}</span></p>
     <h2 tabindex="-1">${escapeText(entry.title)}</h2>
     <p><strong>${escapeText(stages[entry.stage])}</strong>
       ${entry.registration === 'full' ? ' · Complet' : ''}</p>
     <p>${escapeText(dateRange(entry))}${entry.place ? ' · ' + escapeText(entry.place) : ''}</p>
+    ${entry.address ? `<p class="agenda-text">${escapeText(entry.address)}</p>` : ''}
+    ${photo ? `<img class="agenda-photo" src="${escapeText(photo)}" alt="${escapeText(entry.photo_alt)}"
+      loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}
     ${entry.description ? `<p class="agenda-text">${escapeText(entry.description)}</p>` : ''}
     ${entry.price ? `<p>${escapeText(entry.price)}</p>` : ''}
     <div class="agenda-toolbar">
@@ -220,8 +233,14 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
     }
   });
 
-  return (entries) => {
+  return (entries, highlightedEntry) => {
     all = entries;
-    render();
+    if (highlightedEntry?.start_date) {
+      selected = highlightedEntry.start_date;
+      month = selected.slice(0, 7) + '-01';
+      view = 'month';
+      filter.add(highlightedEntry.category);
+    }
+    render(highlightedEntry?.start_date ? `[data-day="${selected}"]` : undefined);
   };
 }

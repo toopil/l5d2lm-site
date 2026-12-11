@@ -37,6 +37,8 @@ declare
     "title":"Activité test", "category":"jeu-danse", "stage":"confirmed",
     "registration":"open", "registration_url":"https://example.test/inscriptions",
     "start_date":"2028-03-31", "end_date":"2028-04-02", "start_time":"10:00", "end_time":"09:00",
+    "place":"Salle de recette", "address":"18, rue Fictive", "photo_url":"https://example.test/atelier.jpg",
+    "photo_alt":"Illustration de recette",
     "private_notes":"NOTE TEST PRIVÉE", "decision":"Préparer la salle", "deadline_months":1
   }';
 begin
@@ -52,12 +54,22 @@ begin
     raise exception 'Heure qui n’existe pas à Zurich acceptée';
   exception when check_violation then null;
   end;
+  begin
+    perform public.l5d2lm_agenda_write(public_id, entry.version, 'save',
+      draft || '{"photo_url":"https://example.test/storage/v1/object/sign/l5d2lm-private-originals/atelier.jpg"}');
+    raise exception 'Lien vers un original privé accepté';
+  exception when check_violation then null;
+  end;
   entry := public.l5d2lm_agenda_write(public_id, entry.version, 'publish');
   entry := public.l5d2lm_agenda_write(public_id, entry.version, 'save',
-    draft || '{"title":"Brouillon modifié","start_date":"2028-04-30","end_date":"2028-05-01"}');
+    draft || '{"title":"Brouillon modifié","start_date":"2028-04-30","end_date":"2028-05-01","address":"Adresse en cours","photo_url":null}');
   if entry.deadline_due is distinct from date '2028-03-30' then
     raise exception 'Échéance relative inchangée';
   end if;
+  if not exists (
+    select 1 from public.l5d2lm_agenda_public where id = public_id and address = '18, rue Fictive'
+      and photo_url = 'https://example.test/atelier.jpg'
+  ) then raise exception 'Adresse ou photo modifiée en public sans republication'; end if;
   begin
     perform public.l5d2lm_agenda_write(public_id, entry.version - 1, 'unpublish');
     raise exception 'Version périmée acceptée';
@@ -99,6 +111,10 @@ begin
   select to_jsonb(announcement) into item from public.l5d2lm_agenda_public announcement
     where id = 'bb000000-0000-4000-8000-000000000001';
   if item is null or item ->> 'title' <> 'Activité test' or item ->> 'end_date' <> '2028-04-02'
+    or item ->> 'place' is distinct from 'Salle de recette'
+    or item ->> 'address' is distinct from '18, rue Fictive'
+    or item ->> 'photo_url' is distinct from 'https://example.test/atelier.jpg'
+    or item ->> 'photo_alt' is distinct from 'Illustration de recette'
     or item ?| array['private_notes','decision','deadline_due','owner_id','version']
     or item::text like '%NOTE TEST PRIVÉE%' then
     raise exception 'Fiche publique invalide ou fuite de données privées';

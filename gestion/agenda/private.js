@@ -23,6 +23,7 @@ let busy = false;
 let screen = 'home';
 let returnScreen = 'home';
 let current;
+let calendarFocusId;
 let calendarHost;
 let showCalendar;
 
@@ -36,6 +37,7 @@ function lock(message, showLogin = true) {
   clearTimeout(expiryTimer);
   userId = null;
   current = null;
+  calendarFocusId = null;
   screen = returnScreen = 'home';
   entries = [];
   busy = false;
@@ -161,7 +163,10 @@ function render(focus = false) {
       showCalendar = createCalendar(calendarHost, { isPrivate: true, onSelect: open });
     }
     host.replaceChildren(calendarHost);
-    showCalendar(entries.filter((entry) => !entry.archived));
+    const active = entries.filter((entry) => !entry.archived);
+    const highlight = active.find((entry) => entry.id === calendarFocusId);
+    calendarFocusId = null;
+    showCalendar(active, highlight);
   } else if (screen === 'home') {
     host.innerHTML = summary();
   } else if (screen === 'archive') {
@@ -223,6 +228,7 @@ async function write(action, fields, submitter) {
     if (!saved?.id) throw new Error('Le serveur n’a pas confirmé l’enregistrement.');
     entries = [...entries.filter((entry) => entry.id !== saved.id), saved];
     current = saved;
+    if (action === 'save') calendarFocusId = saved.start_date ? saved.id : null;
     const returnToPreview = editedFromPreview && isPublishable(saved);
     screen = returnToPreview ? 'preview' : 'detail';
     if (action === 'archive') returnScreen = 'archive';
@@ -294,6 +300,9 @@ host.addEventListener('click', (event) => {
     if (screen === 'preview-edit') screen = 'preview';
     else if (screen === 'edit') screen = 'detail';
     else screen = returnScreen;
+  } else if (action === 'show-day') {
+    calendarFocusId = current.id;
+    screen = 'calendar';
   } else if (action === 'duplicate') {
     current = { ...current, id: crypto.randomUUID(), title: current.title.slice(0, 151) + ' (copie)',
       version: null, archived: false, published_at: null, stage: 'idea', registration: 'closed' };

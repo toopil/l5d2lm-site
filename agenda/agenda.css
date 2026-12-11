@@ -76,15 +76,18 @@
 .agenda-mark {
   display: inline-block;
   flex: none;
-  width: .72rem;
-  height: .72rem;
+  width: .84rem;
+  height: .84rem;
   vertical-align: middle;
   border-radius: var(--category-shape);
   border: 1px solid color-mix(in srgb, var(--category-color) 45%, #282923);
   background: var(--category-color);
 }
 
-.agenda-mark-idea, .agenda-mark-planning { border-width: 2px; background: transparent; }
+.agenda-mark-idea, .agenda-mark-planning {
+  border-width: 2px;
+  background: color-mix(in srgb, var(--category-color) 25%, transparent);
+}
 .agenda-mark-idea { border-style: dotted; }
 .agenda-mark-planning { border-style: dashed; }
 .agenda-mark-full { border-width: 3px; }
@@ -112,6 +115,14 @@
 .agenda-event .agenda-mark { width: 1.4rem; height: 1.4rem; }
 .agenda-hint, .agenda small { font-size: .8rem; color: var(--muted); }
 .agenda-text { white-space: pre-wrap; }
+.agenda-photo {
+  width: 100%;
+  max-height: 28rem;
+  object-fit: contain;
+  object-position: left center;
+  border-radius: 12px;
+  margin-block: .8rem;
+}
 
 .agenda-form label { display: block; margin-block: .7rem; font-weight: 600; }
 .agenda-field { margin-block: .7rem; min-width: 0; }
@@ -139,5 +150,5 @@
 @media (max-width: 365px) {
   .agenda-columns { grid-template-columns: 1fr; }
   .agenda .agenda-day { min-height: 48px; }
-  .agenda-marks .agenda-mark { width: .5rem; height: .5rem; }
+  .agenda-marks .agenda-mark { width: .65rem; height: .65rem; }
 }
