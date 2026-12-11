@@ -1,0 +1,367 @@
+import { byDate, createCalendar, escapeText, eventRow, formatDay, zurichToday } from '../../agenda/calendar.js';
+import { eventForm, privateDetails, readEventForm } from './form.js';
+
+const host = document.querySelector('[data-private]');
+const status = document.querySelector('[data-status]');
+const offline = document.querySelector('[data-offline]');
+const retry = document.querySelector('[data-retry]');
+const navigation = document.querySelector('[data-navigation]');
+const signOut = document.querySelector('[data-sign-out]');
+const authLink = document.querySelector('[data-auth-link]');
+const config = window.l5d2lmSupabaseConfig;
+const client = config && window.supabase?.createClient(config.url, config.publishableKey, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) }
+});
+
+let entries = [];
+let userId;
+let expiryTimer;
+let generation = 0;
+let loading = false;
+let busy = false;
+let screen = 'home';
+let returnScreen = 'home';
+let current;
+let calendarHost;
+let showCalendar;
+
+function report(message, isError = false) {
+  status.textContent = message;
+  status.classList.toggle('agenda-error', isError);
+}
+
+function lock(message, showLogin = true) {
+  generation += 1;
+  clearTimeout(expiryTimer);
+  userId = null;
+  current = null;
+  screen = returnScreen = 'home';
+  entries = [];
+  busy = false;
+  loading = false;
+  if (calendarHost) calendarHost.replaceChildren();
+  calendarHost = showCalendar = undefined;
+  host.replaceChildren();
+  navigation.hidden = signOut.hidden = true;
+  authLink.hidden = !showLogin;
+  retry.hidden = showLogin;
+  report(message);
+}
+
+function monitorExpiry(session) {
+  clearTimeout(expiryTimer);
+  expiryTimer = setTimeout(() => {
+    lock('Session expirée. Reconnectez-vous pour retrouver votre agenda.');
+  }, Math.max(0, session.expires_at * 1000 - Date.now()));
+}
+
+async function loadEntries() {
+  const rows = [];
+  let lastId;
+  for (;;) {
+    let query = client.from('l5d2lm_agenda_events').select().order('id').limit(100);
+    if (lastId) query = query.gt('id', lastId);
+    const { data, error } = await query;
+    if (error) throw error;
+    if (!data.length) return rows;
+    rows.push(...data);
+    lastId = data.at(-1).id;
+  }
+}
+
+async function verifyAccess(reload = false) {
+  if (!client || loading || busy) return;
+  loading = true;
+  const attempt = generation;
+  try {
+    const { data: { session }, error } = await client.auth.getSession();
+    if (attempt !== generation) return;
+    if (error) throw error;
+    if (!session) {
+      lock('Connectez-vous avec votre compte Gestion L5D2LM.');
+      return;
+    }
+    const permission = await client.rpc('l5d2lm_can_admin');
+    if (attempt !== generation) return;
+    if (permission.error) throw permission.error;
+    if (permission.data !== true) {
+      lock('Validez la double authentification du compte administrateur dans Gestion.');
+      return;
+    }
+    if (userId && !reload) {
+      monitorExpiry(session);
+      return;
+    }
+    const loaded = await loadEntries();
+    if (attempt !== generation) return;
+    entries = loaded;
+    userId = session.user.id;
+    monitorExpiry(session);
+    navigation.hidden = signOut.hidden = false;
+    authLink.hidden = retry.hidden = true;
+    if (reload && !['home', 'calendar', 'archive'].includes(screen)) {
+      current = entries.find((entry) => entry.id === current?.id);
+      screen = current ? 'detail' : returnScreen;
+    }
+    report('Agenda synchronisé.');
+    render();
+  } catch {
+    if (attempt !== generation) return;
+    if (!userId) {
+      lock('Impossible de charger l’agenda. Vérifiez la connexion ou la configuration Supabase.', false);
+      authLink.hidden = false;
+    } else {
+      report('La synchronisation est indisponible. Réessayez lorsque la connexion revient.', true);
+      retry.hidden = false;
+    }
+  } finally {
+    if (attempt === generation) loading = false;
+  }
+}
+
+function open(entryId) {
+  current = entries.find((entry) => entry.id === entryId);
+  if (!current) return;
+  returnScreen = screen;
+  screen = 'detail';
+  render(true);
+}
+
+function summary() {
+  const today = zurichToday();
+  const active = entries.filter((entry) => !entry.archived && !['cancelled', 'finished'].includes(entry.stage));
+  const pending = active.filter((entry) => entry.decision && !entry.decision_resolved)
+    .sort((a, b) => (a.deadline_due ?? '9999-12-31').localeCompare(b.deadline_due ?? '9999-12-31'));
+  const scheduled = active.filter((entry) => entry.start_date &&
+    (entry.end_date || entry.start_date) >= today).sort(byDate);
+  const ideas = active.filter((entry) => !entry.start_date).sort(byDate);
+  return `<section class="agenda-panel">
+    <h2 tabindex="-1">Décisions à prendre</h2>
+    ${pending.length ? pending.map((entry) => `<button type="button" class="agenda-event" data-event="${escapeText(entry.id)}">
+      <span><strong>${escapeText(entry.decision)}</strong><small>${escapeText(entry.title)} ·
+      ${entry.deadline_due ? formatDay(entry.deadline_due) : 'Sans échéance'}
+      ${entry.deadline_due && entry.deadline_due < today ? ' · Échue' : ''}</small></span></button>`).join('') :
+      '<p>Aucune décision en attente.</p>'}
+    </section><section><h2>Prochaines activités</h2>
+    ${scheduled.length ? scheduled.map((entry) => eventRow(entry, true)).join('') : '<p>Aucune activité à venir.</p>'}
+    </section><section><h2>Idées sans date</h2>
+    ${ideas.length ? ideas.map((entry) => eventRow(entry, true)).join('') : '<p>Aucune idée sans date.</p>'}
+    </section>`;
+}
+
+function render(focus = false) {
+  for (const button of navigation.querySelectorAll('button')) {
+    if (button.dataset.screen === screen) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  if (screen === 'calendar') {
+    if (!calendarHost) {
+      calendarHost = document.createElement('div');
+      showCalendar = createCalendar(calendarHost, { isPrivate: true, onSelect: open });
+    }
+    host.replaceChildren(calendarHost);
+    showCalendar(entries.filter((entry) => !entry.archived));
+  } else if (screen === 'home') {
+    host.innerHTML = summary();
+  } else if (screen === 'archive') {
+    const archived = entries.filter((entry) => entry.archived).sort(byDate);
+    host.innerHTML = '<h2 tabindex="-1">Archives</h2>' +
+      (archived.length ? archived.map((entry) => eventRow(entry, true)).join('') : '<p>Aucune activité archivée.</p>');
+  } else if (screen === 'new' || screen === 'edit') {
+    host.innerHTML = eventForm(current);
+  } else if (screen === 'detail' || screen === 'preview') {
+    host.innerHTML = privateDetails(current, screen === 'preview');
+  }
+  if (focus) host.querySelector('h2[tabindex="-1"]')?.focus();
+}
+
+const confirmations = {
+  unpublish: 'Retirer cette fiche de l’agenda public ?',
+  cancel: 'Annuler cette activité ? La fiche déjà publiée indiquera l’annulation.',
+  archive: 'Archiver cette activité et la retirer de l’agenda public ?'
+};
+const success = {
+  save: 'Activité enregistrée sur le serveur.',
+  publish: 'Activité publiée.',
+  unpublish: 'Activité retirée de l’agenda public.',
+  cancel: 'Activité annulée.',
+  archive: 'Activité archivée.',
+  restore: 'Activité restaurée en privé.'
+};
+
+async function write(action, fields, submitter) {
+  if (!userId || busy) return;
+  if (loading) {
+    report('Actualisation en cours. Réessayez dans un instant.');
+    return;
+  }
+  const attempt = generation;
+  const formFields = submitter?.closest('fieldset');
+  if (formFields) formFields.disabled = true;
+  if (submitter) submitter.disabled = true;
+  busy = true;
+  const formError = host.querySelector('[data-form-error]');
+  if (formError) formError.textContent = '';
+  try {
+    if (!navigator.onLine) throw new Error('Connexion indisponible. Saisie conservée dans ce formulaire.');
+    const { data: { session }, error: sessionError } = await client.auth.getSession();
+    if (attempt !== generation) return;
+    if (sessionError) throw sessionError;
+    if (!session || session.user.id !== userId || session.expires_at * 1000 <= Date.now()) {
+      lock('Session expirée. Reconnectez-vous avant d’enregistrer.');
+      return;
+    }
+    report('Synchronisation…');
+    const { data, error } = await client.rpc('l5d2lm_agenda_write', {
+      p_id: current.id, p_version: current.version ?? null, p_action: action, p_fields: fields ?? {}
+    });
+    if (attempt !== generation) return;
+    if (error) throw error;
+    const saved = Array.isArray(data) ? data[0] : data;
+    if (!saved?.id) throw new Error('Le serveur n’a pas confirmé l’enregistrement.');
+    entries = [...entries.filter((entry) => entry.id !== saved.id), saved];
+    current = saved;
+    screen = 'detail';
+    if (action === 'archive') returnScreen = 'archive';
+    if (action === 'restore') returnScreen = 'home';
+    report(success[action]);
+    render(true);
+  } catch (error) {
+    if (attempt !== generation) return;
+    if (error.code === '42501' || ['PGRST301', 'PGRST303'].includes(error.code)) {
+      lock('Cette session n’a plus accès à l’agenda. Reconnectez-vous dans Gestion.');
+      return;
+    }
+    const message = error.code === 'PT409' ?
+      'Cette version a changé ou un enregistrement précédent a abouti. Rechargez l’agenda pour vérifier.' :
+      error.code === '23514' && error.message?.includes('agenda_zurich_time') ?
+        'Cette heure locale n’existe pas à Zurich ce jour-là. Vérifiez le changement d’heure.' :
+        ['22023', '22P02'].includes(error.code) ? error.message :
+          'Enregistrement non confirmé. Vérifiez votre connexion ou les champs, puis réessayez.';
+    report(message, true);
+    if (formError) formError.textContent = message;
+    if (error.code === 'PT409') {
+      const reload = document.createElement('button');
+      reload.type = 'button';
+      reload.textContent = 'Recharger l’agenda';
+      reload.addEventListener('click', () => {
+        if (!formError || confirm('Recharger les activités et fermer ce formulaire ?')) verifyAccess(true);
+      });
+      status.append(' ', reload);
+    }
+  } finally {
+    if (attempt === generation) {
+      busy = false;
+      if (formFields) formFields.disabled = false;
+      if (submitter) submitter.disabled = false;
+    }
+  }
+}
+
+navigation.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-screen]');
+  if (!event.target.closest('button') || !userId || busy) return;
+  if (host.querySelector('form[data-dirty]') && !confirm('Quitter ce formulaire sans enregistrer ?')) return;
+  if (event.target.closest('[data-refresh]')) {
+    verifyAccess(true);
+    return;
+  }
+  if (!button) return;
+  if (button.dataset.screen === 'new') {
+    returnScreen = ['home', 'calendar', 'archive'].includes(screen) ? screen : returnScreen;
+    current = { id: crypto.randomUUID() };
+  }
+  screen = button.dataset.screen;
+  render(true);
+});
+
+host.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button || !userId || busy) return;
+  if (button.dataset.event && screen !== 'calendar') {
+    open(button.dataset.event);
+    return;
+  }
+  const action = button.dataset.action;
+  if (!action) return;
+  if (action === 'back') {
+    if (host.querySelector('form[data-dirty]') && !confirm('Quitter ce formulaire sans enregistrer ?')) return;
+    screen = screen === 'edit' ? 'detail' : returnScreen;
+  } else if (action === 'duplicate') {
+    current = { ...current, id: crypto.randomUUID(), title: current.title.slice(0, 151) + ' (copie)',
+      version: null, archived: false, published_at: null, stage: 'idea', registration: 'closed' };
+    screen = 'new';
+  } else if (['edit', 'detail', 'preview'].includes(action)) {
+    screen = action;
+  } else {
+    if (!confirmations[action] || confirm(confirmations[action])) write(action, null, button);
+    return;
+  }
+  render(true);
+});
+
+host.addEventListener('input', (event) => {
+  const form = event.target.form;
+  if (form) form.setAttribute('data-dirty', '');
+});
+host.addEventListener('change', (event) => {
+  if (event.target.name !== 'deadline_mode') return;
+  const form = event.target.form;
+  form.querySelector('[data-fixed]').hidden = event.target.value !== 'fixed';
+  form.querySelector('[data-relative]').hidden = event.target.value !== 'relative';
+});
+host.addEventListener('submit', (event) => {
+  event.preventDefault();
+  try {
+    const fields = readEventForm(event.target);
+    write('save', fields, event.submitter);
+  } catch (error) {
+    event.target.querySelector('[data-form-error]').textContent = error.message;
+  }
+});
+
+signOut.addEventListener('click', async () => {
+  lock('Déconnexion…', false);
+  try {
+    const { error } = await client.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    lock('Vous êtes déconnecté.');
+  } catch {
+    lock('La déconnexion n’a pas été confirmée. Réessayez depuis Gestion.', false);
+    authLink.hidden = false;
+  }
+});
+retry.addEventListener('click', () => verifyAccess(!host.querySelector('form[data-dirty]')));
+const updateNetwork = () => { offline.hidden = navigator.onLine; };
+window.addEventListener('online', updateNetwork);
+window.addEventListener('offline', updateNetwork);
+window.addEventListener('pagehide', () => lock('Vérification de la session…', false));
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) verifyAccess();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) verifyAccess();
+});
+updateNetwork();
+
+if (client) {
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' || (userId && session?.user?.id !== userId)) {
+      lock('Vous êtes déconnecté.');
+    } else if (userId && session) {
+      monitorExpiry(session);
+    } else if (event === 'SIGNED_IN' && session) {
+      setTimeout(() => verifyAccess(), 0);
+    }
+  });
+  verifyAccess();
+} else {
+  lock('Impossible de charger le service de connexion. Rechargez la page.', false);
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    console.warn('Le service worker de l’agenda n’a pas pu démarrer.');
+  });
+}

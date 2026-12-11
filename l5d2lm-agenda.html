@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenda | Les 5 doigts de la main</title>
+  <meta name="description" content="Calendrier des activités publiques des 5 doigts de la main.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://toopil.github.io/l5d2lm-site/l5d2lm-agenda.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Agenda | Les 5 doigts de la main">
+  <meta property="og:description" content="Calendrier des activités publiques des 5 doigts de la main.">
+  <meta property="og:image" content="https://toopil.github.io/l5d2lm-site/l5d2lm-logo-principal.png">
+  <link rel="stylesheet" href="l5d2lm-style.css?v=20261023a">
+  <script defer src="l5d2lm-script.js?v=20261023a"></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="l5d2lm-index.html">Les 5 doigts de la main</a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="navigation">Menu</button>
+      <nav class="site-nav" id="navigation" aria-label="Navigation principale">
+        <ul class="nav-list">
+          <li><a href="l5d2lm-index.html">Accueil</a></li>
+          <li class="nav-group">
+            <a href="l5d2lm-index.html#espaces">Propositions</a>
+            <ul class="subnav">
+              <!-- NAV_ITEM:massage --><li><a href="l5d2lm-massage.html">Massage intuitif &amp; massage éclair</a></li><!-- /NAV_ITEM -->
+              <!-- NAV_ITEM:corps-expression --><li><a href="l5d2lm-corps-expression.html">Corps &amp; expression</a></li><!-- /NAV_ITEM -->
+              <!-- NAV_ITEM:colo-pour-adultes --><li><a href="l5d2lm-colos-sejours.html">Colo pour adultes</a></li><!-- /NAV_ITEM -->
+              <!-- NAV_ITEM:animations-participatives --><li><a href="l5d2lm-animations-participatives.html">Animations participatives</a></li><!-- /NAV_ITEM -->
+            </ul>
+          </li>
+          <!-- NAV_ITEM:espaces-a-decouvrir --><li><a href="l5d2lm-espaces-a-decouvrir.html">Espaces à découvrir</a></li><!-- /NAV_ITEM -->
+          <li><a href="l5d2lm-contact.html">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu">
+    <section class="section">
+      <div class="container agenda">
+        <h1>Agenda</h1>
+        <p>Les activités annoncées par Les 5 doigts de la main. Horaires de Suisse romande.</p>
+        <p data-agenda-status role="status">Chargement de l’agenda…</p>
+        <div data-agenda-public></div>
+        <noscript><p>Activez JavaScript pour consulter les activités.</p></noscript>
+      </div>
+    </section>
+  </main>
+  <link rel="stylesheet" href="agenda/agenda.css">
+  <script defer src="gestion/supabase-config.js"></script>
+  <script type="module" src="agenda/public.js"></script>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <strong>Les 5 doigts de la main</strong>
+          <p><!-- TEXT:commun-footer-tagline:lead -->Créer du lien par le corps, le jeu, les émotions et le vivant.<!-- /TEXT --></p>
+        </div>
+        <nav class="footer-links" aria-label="Navigation secondaire">
+          <a href="l5d2lm-index.html">Accueil</a>
+          <!-- NAV_ITEM:espaces-a-decouvrir --><a href="l5d2lm-espaces-a-decouvrir.html">Espaces à découvrir</a><!-- /NAV_ITEM -->
+          <a href="l5d2lm-contact.html">Contact</a>
+          <a href="l5d2lm-mentions-legales.html">Mentions légales</a>
+        </nav>
+      </div>
+      <p class="copyright">© Les 5 doigts de la main</p>
+    </div>
+  </footer>
+</body>
+</html>

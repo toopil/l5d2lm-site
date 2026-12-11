@@ -1,6 +1,5 @@
 (() => {
-  const SUPABASE_URL = 'https://gopiicysitdcmxebdiwb.supabase.co';
-  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_dvhEnUhtPMPQ6-znTWXgmg_upJNaeEf';
+  const { url: SUPABASE_URL, publishableKey: SUPABASE_PUBLISHABLE_KEY } = window.l5d2lmSupabaseConfig;
 
   const state = {
     client: null,
@@ -166,6 +165,11 @@
       showView('blocked');
       setStatus('Accès refusé : ce compte n’est pas administrateur L5D2LM avec MFA validé.', 'error');
       return false;
+    }
+
+    if (new URLSearchParams(location.search).get('agenda') === '1') {
+      location.replace('./agenda/');
+      return true;
     }
 
     const email = state.session?.user?.email || 'compte administrateur';

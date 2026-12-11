@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#315c49">
+  <meta name="referrer" content="no-referrer">
+  <title>Mon agenda | Les 5 doigts de la main</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="../../l5d2lm-style.css?v=20261023a">
+  <link rel="stylesheet" href="../../agenda/agenda.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="../supabase-config.js"></script>
+  <script type="module" src="private.js"></script>
+</head>
+<body>
+  <main class="agenda container agenda-private" id="contenu">
+    <div class="agenda-toolbar">
+      <a href="../">Gestion L5D2LM</a>
+      <a href="../../l5d2lm-agenda.html">Agenda public</a>
+      <button type="button" data-sign-out hidden>Se déconnecter</button>
+    </div>
+    <h1>Mon agenda</h1>
+    <p data-status role="status">Vérification de la session…</p>
+    <p data-offline hidden>Connexion indisponible. Les modifications restent dans ce formulaire tant que la page reste ouverte.</p>
+    <p data-auth-link hidden><a class="btn btn-primary" href="../?agenda=1">Connexion sécurisée</a></p>
+    <p data-retry hidden><button type="button">Actualiser la session</button></p>
+    <nav class="agenda-toolbar" aria-label="Mon agenda" data-navigation hidden>
+      <button type="button" data-screen="home">Pilotage</button>
+      <button type="button" data-screen="calendar">Calendrier</button>
+      <button type="button" data-screen="new" class="btn-primary">Créer une activité</button>
+      <button type="button" data-screen="archive">Archives</button>
+      <button type="button" data-refresh>Actualiser</button>
+    </nav>
+    <div data-private></div>
+    <noscript><p>Activez JavaScript pour utiliser votre agenda.</p></noscript>
+  </main>
+</body>
+</html>
