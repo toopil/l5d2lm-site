@@ -4,7 +4,12 @@ import {
 
 const defaults = { category: 'jeu-danse', stage: 'idea', registration: 'closed' };
 
-export function eventForm(entry) {
+export function isPublishable(entry) {
+  return !entry.archived && entry.category !== 'personnel' &&
+    Boolean(entry.start_date) && !entry.date_approximate;
+}
+
+export function eventForm(entry, fromPreview = false) {
   const values = { ...defaults, ...entry };
   const input = (name, label, type, attributes = '') => {
     const value = type === 'time' ? values[name]?.slice(0, 5) : values[name];
@@ -55,8 +60,8 @@ export function eventForm(entry) {
         ${checkbox('decision_resolved', 'Décision traitée')}
       </details>
       <div class="agenda-toolbar">
-        <button type="submit" class="btn-primary">Enregistrer</button>
-        <button type="button" data-action="back">Retour</button>
+        <button type="submit" class="btn-primary">${fromPreview ? 'Enregistrer et revoir l’aperçu' : 'Enregistrer'}</button>
+        <button type="button" data-action="back">${fromPreview ? 'Retour à l’aperçu' : 'Retour'}</button>
       </div>
     </fieldset>
     <p data-form-error class="agenda-error" role="alert"></p>
@@ -99,12 +104,11 @@ export function readEventForm(form) {
 }
 
 export function privateDetails(entry, preview = false) {
-  const publishable = !entry.archived && entry.category !== 'personnel' &&
-    entry.start_date && !entry.date_approximate;
   const action = (name, label, primary = false) =>
     `<button type="button" data-action="${name}"${primary ? ' class="btn-primary"' : ''}>${label}</button>`;
   if (preview) {
     return `<div class="agenda-toolbar">${action('detail', 'Retour à la fiche privée')}
+      ${action('preview-edit', 'Modifier avant publication')}
       ${action('publish', entry.published_at ? 'Republier cette version' : 'Publier cette activité', true)}</div>
       <p>Aperçu de la version qui sera publiée.</p>
       ${eventDetails(entry, '../../l5d2lm-contact.html')}`;
@@ -122,7 +126,7 @@ export function privateDetails(entry, preview = false) {
       <div class="agenda-toolbar">
         ${entry.archived ? action('restore', 'Restaurer') : action('edit', 'Modifier')}
         ${action('duplicate', 'Dupliquer en privé')}
-        ${publishable ? action('preview', 'Prévisualiser la publication') : ''}
+        ${isPublishable(entry) ? action('preview', 'Prévisualiser la publication') : ''}
         ${entry.published_at ? action('unpublish', 'Dépublier') : ''}
         ${!entry.archived && !['cancelled', 'finished'].includes(entry.stage) ? action('cancel', 'Annuler l’activité') : ''}
         ${!entry.archived ? action('archive', 'Archiver') : ''}

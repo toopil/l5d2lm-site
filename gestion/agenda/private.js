@@ -1,5 +1,5 @@
 import { byDate, createCalendar, escapeText, eventRow, formatDay, zurichToday } from '../../agenda/calendar.js';
-import { eventForm, privateDetails, readEventForm } from './form.js';
+import { eventForm, isPublishable, privateDetails, readEventForm } from './form.js';
 
 const host = document.querySelector('[data-private]');
 const status = document.querySelector('[data-status]');
@@ -168,8 +168,8 @@ function render(focus = false) {
     const archived = entries.filter((entry) => entry.archived).sort(byDate);
     host.innerHTML = '<h2 tabindex="-1">Archives</h2>' +
       (archived.length ? archived.map((entry) => eventRow(entry, true)).join('') : '<p>Aucune activité archivée.</p>');
-  } else if (screen === 'new' || screen === 'edit') {
-    host.innerHTML = eventForm(current);
+  } else if (['new', 'edit', 'preview-edit'].includes(screen)) {
+    host.innerHTML = eventForm(current, screen === 'preview-edit');
   } else if (screen === 'detail' || screen === 'preview') {
     host.innerHTML = privateDetails(current, screen === 'preview');
   }
@@ -197,6 +197,7 @@ async function write(action, fields, submitter) {
     return;
   }
   const attempt = generation;
+  const editedFromPreview = action === 'save' && screen === 'preview-edit';
   const formFields = submitter?.closest('fieldset');
   if (formFields) formFields.disabled = true;
   if (submitter) submitter.disabled = true;
@@ -222,10 +223,13 @@ async function write(action, fields, submitter) {
     if (!saved?.id) throw new Error('Le serveur n’a pas confirmé l’enregistrement.');
     entries = [...entries.filter((entry) => entry.id !== saved.id), saved];
     current = saved;
-    screen = 'detail';
+    const returnToPreview = editedFromPreview && isPublishable(saved);
+    screen = returnToPreview ? 'preview' : 'detail';
     if (action === 'archive') returnScreen = 'archive';
     if (action === 'restore') returnScreen = 'home';
-    report(success[action]);
+    report(editedFromPreview && !returnToPreview
+      ? 'Activité enregistrée. Pour la publier, choisissez une date ferme et une catégorie publique.'
+      : success[action]);
     render(true);
   } catch (error) {
     if (attempt !== generation) return;
@@ -287,12 +291,14 @@ host.addEventListener('click', (event) => {
   if (!action) return;
   if (action === 'back') {
     if (host.querySelector('form[data-dirty]') && !confirm('Quitter ce formulaire sans enregistrer ?')) return;
-    screen = screen === 'edit' ? 'detail' : returnScreen;
+    if (screen === 'preview-edit') screen = 'preview';
+    else if (screen === 'edit') screen = 'detail';
+    else screen = returnScreen;
   } else if (action === 'duplicate') {
     current = { ...current, id: crypto.randomUUID(), title: current.title.slice(0, 151) + ' (copie)',
       version: null, archived: false, published_at: null, stage: 'idea', registration: 'closed' };
     screen = 'new';
-  } else if (['edit', 'detail', 'preview'].includes(action)) {
+  } else if (['edit', 'detail', 'preview', 'preview-edit'].includes(action)) {
     screen = action;
   } else {
     if (!confirmations[action] || confirm(confirmations[action])) write(action, null, button);
