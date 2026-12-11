@@ -15,6 +15,7 @@ const client = config && window.supabase?.createClient(config.url, config.publis
 });
 
 let entries = [];
+let registrationCounts;
 let userId;
 let expiryTimer;
 let generation = 0;
@@ -40,6 +41,7 @@ function lock(message, showLogin = true) {
   calendarFocusId = null;
   screen = returnScreen = 'home';
   entries = [];
+  registrationCounts = null;
   busy = false;
   loading = false;
   if (calendarHost) calendarHost.replaceChildren();
@@ -72,6 +74,43 @@ async function loadEntries() {
   }
 }
 
+async function loadRegistrationCounts() {
+  const { data, error } = await client.rpc('l5d2lm_agenda_registration_counts');
+  if (error || !Array.isArray(data)) return null;
+  return new Map(data.map((row) => [row.event_id, row]));
+}
+
+function countsFor(id) {
+  return registrationCounts && (registrationCounts.get(id) ?? { registrations: 0, preregistrations: 0 });
+}
+
+async function loadRegistrations(entry) {
+  const result = host.querySelector('[data-registrant-list]');
+  try {
+    const participants = [];
+    let after;
+    for (;;) {
+      let query = client.from('l5d2lm_agenda_registrations').select('id,full_name,email,kind,created_at')
+        .eq('event_id', entry.id).order('id').limit(100);
+      if (after) query = query.gt('id', after);
+      const { data, error } = await query;
+      if (!result.isConnected) return;
+      if (error) throw error;
+      participants.push(...data);
+      if (!data.length) break;
+      after = data.at(-1).id;
+    }
+    if (!result.isConnected) return;
+    participants.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    result.innerHTML = participants.length ? `<ul>${participants.map((person) =>
+      `<li><strong>${escapeText(person.full_name)}</strong> · ${escapeText(person.email)}
+        <small> · ${person.kind === 'preregistration' ? 'Préinscription' : 'Inscription'}</small></li>`).join('')}</ul>` :
+      '<p>Aucune inscription pour cette activité.</p>';
+  } catch {
+    if (result.isConnected) result.textContent = 'Impossible de charger les inscriptions.';
+  }
+}
+
 async function verifyAccess(reload = false) {
   if (!client || loading || busy) return;
   loading = true;
@@ -93,18 +132,24 @@ async function verifyAccess(reload = false) {
     }
     if (userId && !reload) {
       monitorExpiry(session);
+      const counts = await loadRegistrationCounts();
+      if (attempt !== generation) return;
+      registrationCounts = counts;
+      if (screen === 'detail') render();
       return;
     }
-    const loaded = await loadEntries();
+    const [loaded, counts] = await Promise.all([loadEntries(), loadRegistrationCounts()]);
     if (attempt !== generation) return;
     entries = loaded;
+    registrationCounts = counts;
     userId = session.user.id;
     monitorExpiry(session);
     navigation.hidden = signOut.hidden = false;
     authLink.hidden = retry.hidden = true;
     if (reload && !['home', 'calendar', 'archive'].includes(screen)) {
       current = entries.find((entry) => entry.id === current?.id);
-      screen = current ? 'detail' : returnScreen;
+      if (!current) screen = returnScreen;
+      else if (screen !== 'registrations') screen = 'detail';
     }
     report('Agenda synchronisé.');
     render();
@@ -175,8 +220,15 @@ function render(focus = false) {
       (archived.length ? archived.map((entry) => eventRow(entry, true)).join('') : '<p>Aucune activité archivée.</p>');
   } else if (['new', 'edit', 'preview-edit'].includes(screen)) {
     host.innerHTML = eventForm(current, screen === 'preview-edit');
+  } else if (screen === 'registrations') {
+    host.innerHTML = `<section class="agenda-panel">
+      <button type="button" data-action="detail">Retour à l’activité</button>
+      <h2 tabindex="-1">Inscriptions · ${escapeText(current.title)}</h2>
+      <div data-registrant-list aria-live="polite">Chargement…</div>
+    </section>`;
+    loadRegistrations(current);
   } else if (screen === 'detail' || screen === 'preview') {
-    host.innerHTML = privateDetails(current, screen === 'preview');
+    host.innerHTML = privateDetails(current, screen === 'preview', countsFor(current.id));
   }
   if (focus) host.querySelector('h2[tabindex="-1"]')?.focus();
 }
@@ -307,7 +359,7 @@ host.addEventListener('click', (event) => {
     current = { ...current, id: crypto.randomUUID(), title: current.title.slice(0, 151) + ' (copie)',
       version: null, archived: false, published_at: null, stage: 'idea', registration: 'closed' };
     screen = 'new';
-  } else if (['edit', 'detail', 'preview', 'preview-edit'].includes(action)) {
+  } else if (['edit', 'detail', 'preview', 'preview-edit', 'registrations'].includes(action)) {
     screen = action;
   } else {
     if (!confirmations[action] || confirm(confirmations[action])) write(action, null, button);
@@ -321,10 +373,16 @@ host.addEventListener('input', (event) => {
   if (form) form.setAttribute('data-dirty', '');
 });
 host.addEventListener('change', (event) => {
-  if (event.target.name !== 'deadline_mode') return;
   const form = event.target.form;
-  form.querySelector('[data-fixed]').hidden = event.target.value !== 'fixed';
-  form.querySelector('[data-relative]').hidden = event.target.value !== 'relative';
+  if (event.target.name === 'deadline_mode') {
+    form.querySelector('[data-fixed]').hidden = event.target.value !== 'fixed';
+    form.querySelector('[data-relative]').hidden = event.target.value !== 'relative';
+  }
+  if (event.target.name === 'registration_destination') {
+    const isExternal = event.target.value === 'external';
+    form.querySelector('[data-external-signup]').hidden = !isExternal;
+    form.elements.registration_url.disabled = !isExternal;
+  }
 });
 host.addEventListener('submit', (event) => {
   event.preventDefault();

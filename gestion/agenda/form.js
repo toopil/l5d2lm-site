@@ -24,6 +24,7 @@ export function eventForm(entry, fromPreview = false) {
   const checkbox = (name, label) => `<label><input type="checkbox" name="${name}" ${values[name] ? 'checked' : ''}> ${label}</label>`;
   const labels = Object.fromEntries(Object.entries(categories).map(([key, [label]]) => [key, label]));
   const deadlineMode = values.deadline_fixed ? 'fixed' : values.deadline_months ? 'relative' : 'none';
+  const registrationDestination = values.registration_url ? 'external' : 'agenda';
   return `<form class="agenda-form agenda-panel" autocomplete="off">
     <h2 tabindex="-1">${entry.version ? 'Modifier l’activité' : 'Nouvelle activité'}</h2>
     <fieldset data-fields>
@@ -50,7 +51,12 @@ export function eventForm(entry, fromPreview = false) {
         ${input('price', 'Tarif indicatif', 'text', 'maxlength="160"')}
         ${input('info_url', 'Lien vers un flyer ou des informations', 'url', 'maxlength="2000"')}
         ${select('registration', 'Inscriptions', registrationLabels)}
-        ${input('registration_url', 'Lien d’inscription ou de préinscription', 'url', 'maxlength="2000"')}
+        ${select('registration_destination', 'Où les visiteurs s’inscrivent',
+          { agenda: 'Directement sur l’agenda', external: 'Via un formulaire externe' }, registrationDestination)}
+        <div data-external-signup ${registrationDestination === 'agenda' ? 'hidden' : ''}>
+          ${input('registration_url', 'Lien d’inscription ou de préinscription', 'url',
+            registrationDestination === 'external' ? 'maxlength="2000"' : 'maxlength="2000" disabled')}
+        </div>
       </details>
       <details>
         <summary>Notes privées et préparation</summary>
@@ -76,6 +82,11 @@ export function eventForm(entry, fromPreview = false) {
 
 export function readEventForm(form) {
   const fields = Object.fromEntries(new FormData(form));
+  if (fields.registration_destination !== 'external') fields.registration_url = '';
+  if (fields.registration_destination === 'external' && !fields.registration_url?.trim()) {
+    throw new Error('Ajoutez le lien du formulaire externe.');
+  }
+  delete fields.registration_destination;
   for (const key of ['title', 'place', 'address', 'photo_url', 'photo_alt', 'price', 'decision', 'info_url', 'registration_url']) {
     fields[key] = fields[key].trim();
   }
@@ -112,15 +123,16 @@ export function readEventForm(form) {
   return fields;
 }
 
-export function privateDetails(entry, preview = false) {
+export function privateDetails(entry, preview = false, counts = null) {
   const action = (name, label, primary = false) =>
     `<button type="button" data-action="${name}"${primary ? ' class="btn-primary"' : ''}>${label}</button>`;
+  const quantity = (amount, label) => `${Number(amount)} ${label}${Number(amount) === 1 ? '' : 's'}`;
   if (preview) {
     return `<div class="agenda-toolbar">${action('detail', 'Retour à la fiche privée')}
       ${action('preview-edit', 'Modifier avant publication')}
       ${action('publish', entry.published_at ? 'Republier cette version' : 'Publier cette activité', true)}</div>
       <p>Aperçu de la version qui sera publiée.</p>
-      ${eventDetails(entry, '../../l5d2lm-contact.html')}`;
+      ${eventDetails(entry, '../../l5d2lm-contact.html', 'preview')}`;
   }
   return `<div class="agenda-toolbar">${action('back', 'Retour à la liste')}
       ${entry.start_date && !entry.archived ? action('show-day', 'Voir dans mon calendrier') : ''}</div>
@@ -128,6 +140,9 @@ export function privateDetails(entry, preview = false) {
     <section class="agenda-panel">
       <h2>Organisation privée</h2>
       <p>${entry.archived ? 'Archivée' : entry.published_at ? 'Une version est publiée' : 'Privée'}</p>
+      ${counts ? `<p><strong>Inscriptions dans l’agenda</strong> · ${quantity(counts.registrations, 'inscription')}
+        · ${quantity(counts.preregistrations, 'préinscription')}</p>${action('registrations', 'Voir les inscriptions')}` :
+        '<p>Le suivi des inscriptions est indisponible.</p>'}
       ${entry.private_notes ? `<p class="agenda-text">${escapeText(entry.private_notes)}</p>` : ''}
       ${entry.decision ? `<p><strong>Décision ${entry.decision_resolved ? 'traitée' : 'à prendre'}</strong>
         · ${escapeText(entry.decision)}${entry.deadline_due ? ' · ' + formatDay(entry.deadline_due) : ''}</p>` : ''}

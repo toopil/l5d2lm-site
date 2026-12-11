@@ -143,6 +143,8 @@
 
 .agenda-form textarea { resize: vertical; }
 .agenda-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.agenda-signup { max-width: 32rem; border-top: 1px solid var(--agenda-line); padding-top: .5rem; }
+.agenda-signup summary { color: var(--agenda-green); font-weight: 700; }
 .agenda-form legend { font-weight: 700; }
 .agenda-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .65rem; }
 .agenda-error { color: #812c25; }

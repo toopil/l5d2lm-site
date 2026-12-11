@@ -90,12 +90,15 @@ export function eventRow(entry, isPrivate, link = '') {
   return `<button class="agenda-event" type="button" data-event="${escapeText(entry.id)}">${content}</button>`;
 }
 
-export function eventDetails(entry, contactUrl) {
+export function eventDetails(entry, contactUrl, registrationView) {
   const info = entry.stage !== 'cancelled' && safeUrl(entry.info_url);
-  const signup = !['cancelled', 'finished'].includes(entry.stage) &&
-    ['open', 'preopen'].includes(entry.registration) && safeUrl(entry.registration_url);
+  const canRegister = !['cancelled', 'finished'].includes(entry.stage) &&
+    ['open', 'preopen'].includes(entry.registration);
+  const signup = canRegister && safeUrl(entry.registration_url);
+  const inlineSignup = canRegister && !signup && registrationView;
+  const signupLabel = entry.registration === 'preopen' ? 'Se préinscrire' : 'S’inscrire';
   const category = categories[entry.category]?.[0] ?? categories.autre[0];
-  const contact = !signup && !['cancelled', 'finished'].includes(entry.stage);
+  const contact = !signup && !inlineSignup && !['cancelled', 'finished'].includes(entry.stage);
   const photo = safePhotoUrl(entry.photo_url);
   return `<article class="agenda-panel">
     <p class="agenda-toolbar">${mark(entry)} <span>${escapeText(category)}</span></p>
@@ -109,10 +112,24 @@ export function eventDetails(entry, contactUrl) {
     ${entry.description ? `<p class="agenda-text">${escapeText(entry.description)}</p>` : ''}
     ${entry.price ? `<p>${escapeText(entry.price)}</p>` : ''}
     <div class="agenda-toolbar">
-      ${signup ? `<a class="btn btn-primary" href="${escapeText(signup)}" rel="noreferrer">${entry.registration === 'open' ? 'S’inscrire' : 'Se préinscrire'}</a>` : ''}
+      ${signup ? `<a class="btn btn-primary" href="${escapeText(signup)}" rel="noreferrer">${signupLabel}</a>` : ''}
       ${info ? `<a class="btn" href="${escapeText(info)}" rel="noreferrer">Informations pratiques</a>` : ''}
       ${contact ? `<a class="btn" href="${contactUrl}">Contact</a>` : ''}
     </div>
+    ${inlineSignup === 'public' ? `<details class="agenda-signup">
+      <summary>${signupLabel}</summary>
+      <form class="agenda-form" data-registration-form="${escapeText(entry.id)}">
+        <fieldset>
+          <div class="agenda-field"><label for="registration-name">Nom et prénom</label>
+            <input id="registration-name" name="name" autocomplete="name" required maxlength="120"></div>
+          <div class="agenda-field"><label for="registration-email">Adresse e-mail</label>
+            <input id="registration-email" name="email" type="email" autocomplete="email" required maxlength="254"></div>
+          <p class="agenda-hint">Ces coordonnées servent à l’organisation de cette activité.</p>
+          <button type="submit" class="btn-primary">Confirmer</button>
+        </fieldset>
+        <p data-registration-feedback role="status"></p>
+      </form>
+    </details>` : inlineSignup === 'preview' ? `<p><strong>${signupLabel}</strong> · Formulaire sur la fiche publique</p>` : ''}
   </article>`;
 }
 

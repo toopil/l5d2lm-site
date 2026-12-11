@@ -1,4 +1,5 @@
 import { createCalendar, eventDetails } from './calendar.js';
+import { bindRegistrationForm } from './registration.js';
 
 const root = document.querySelector('[data-agenda-public]');
 const status = document.querySelector('[data-agenda-status]');
@@ -12,6 +13,18 @@ const { url, publishableKey } = window.l5d2lmSupabaseConfig ?? {};
 const fields = 'id,title,category,stage,registration,start_date,end_date,start_time,end_time,place,address,photo_url,photo_alt,description,price,info_url,registration_url';
 let entries = [];
 let request;
+let renderedDetail;
+
+bindRegistrationForm(detailHost, async (fields) => {
+  const endpoint = new URL('/rest/v1/rpc/l5d2lm_agenda_register', url);
+  const response = await fetch(endpoint, {
+    method: 'POST', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(15_000),
+    headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify(fields)
+  });
+  if (!response.ok) throw await response.json();
+  if (await response.json() !== true) throw new Error('Inscription non confirmée.');
+});
 
 function render(focus = false) {
   const id = new URL(location.href).searchParams.get('activite');
@@ -19,11 +32,16 @@ function render(focus = false) {
   detailHost.hidden = !id;
   calendarHost.hidden = Boolean(id);
   if (id) {
-    detailHost.innerHTML = '<p><a href="l5d2lm-agenda.html">Revenir à l’agenda</a></p>' +
-      (entry ? eventDetails(entry, 'l5d2lm-contact.html') :
-        '<h2 tabindex="-1">Activité indisponible</h2><p>Cette activité est introuvable ou a été retirée de l’agenda.</p>');
+    const detailKey = JSON.stringify([id, entry]);
+    if (renderedDetail !== detailKey) {
+      renderedDetail = detailKey;
+      detailHost.innerHTML = '<p><a href="l5d2lm-agenda.html">Revenir à l’agenda</a></p>' +
+        (entry ? eventDetails(entry, 'l5d2lm-contact.html', 'public') :
+          '<h2 tabindex="-1">Activité indisponible</h2><p>Cette activité est introuvable ou a été retirée de l’agenda.</p>');
+    }
     if (focus) detailHost.querySelector('h2').focus();
   } else {
+    renderedDetail = null;
     detailHost.replaceChildren();
     showCalendar(entries);
   }
@@ -58,6 +76,7 @@ async function refresh(focus = false) {
   } catch (error) {
     if (request !== controller || error.name === 'AbortError') return;
     entries = [];
+    renderedDetail = null;
     calendarHost.hidden = true;
     detailHost.hidden = true;
     status.hidden = false;
