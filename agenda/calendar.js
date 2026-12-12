@@ -196,7 +196,8 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
     const undated = isPrivate && !selected ? listed.filter((entry) => !entry.start_date) : [];
     const rows = (items) => items.map((entry) => eventRow(entry, isPrivate, eventLink?.(entry.id))).join('');
 
-    const disclosures = `<details data-agenda-filters ${filtersOpen ? 'open' : ''}>
+    const disclosures = `<section class="agenda-panel" aria-label="Catégories et légende">
+      <details data-agenda-filters ${filtersOpen ? 'open' : ''}>
         <summary>Catégories${filter.size === choices.length ? '' : ` (${filter.size}/${choices.length})`}</summary>
         <div class="agenda-toolbar agenda-filters">
           ${choices.map((key) => `<button type="button" data-category="${key}" aria-pressed="${filter.has(key)}">
@@ -215,9 +216,10 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
           ${Object.entries(stages).map(([stage, label]) => `<li>${mark({ category: 'autre', stage })} ${label}</li>`).join('')}
           <li>${mark({ category: 'autre', stage: 'confirmed', registration: 'full' })} Complet</li>
         </ul>
-      </details>`;
+      </details>
+    </section>`;
 
-    host.innerHTML = `<section class="agenda-panel" aria-label="${isPrivate ? 'Calendrier et filtres' : 'Calendrier'}">
+    host.innerHTML = `<section class="agenda-panel" aria-label="Calendrier">
       <div class="agenda-toolbar agenda-month">
         <button type="button" data-month="-1" aria-label="Mois précédent">‹</button>
         <strong aria-live="polite">${monthFormat.format(start)}</strong>
@@ -228,19 +230,19 @@ export function createCalendar(host, { isPrivate = false, eventLink, onSelect } 
         <button type="button" data-view="month" aria-pressed="${view === 'month'}">Mois</button>
         <button type="button" data-view="list" aria-pressed="${view === 'list'}">Liste</button>
       </div>
-      ${isPrivate ? disclosures : ''}
       ${view === 'month' ? `<div class="agenda-grid">
         ${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((day) => `<span class="agenda-weekday">${day}</span>`).join('')}
         ${'<span aria-hidden="true"></span>'.repeat(offset)}${dayCells.join('')}
       </div>` : ''}
     </section>
-    ${isPrivate ? '' : `<section class="agenda-panel" aria-label="Catégories et légende">${disclosures}</section>`}
+    ${isPrivate ? '' : disclosures}
     <section>
       <div class="agenda-toolbar"><h2>${selected ? formatDay(selected) : upcoming ? 'Prochaines activités' : 'Activités du mois'}</h2>
         ${selected ? '<button type="button" data-clear>Tout le mois</button>' : ''}</div>
       ${inRange.length ? rows(inRange) : '<p>Aucune activité pour cette période.</p>'}
     </section>
-    ${undated.length ? `<section><h2>Dates à définir</h2>${rows(undated)}</section>` : ''}`;
+    ${undated.length ? `<section><h2>Dates à définir</h2>${rows(undated)}</section>` : ''}
+    ${isPrivate ? disclosures : ''}`;
 
     host.querySelector('[data-agenda-filters]').addEventListener('toggle', (event) => {
       filtersOpen = event.target.open;
