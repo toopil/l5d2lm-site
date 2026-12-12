@@ -545,7 +545,7 @@
     } },
     { page: 'l5d2lm-index', blockKey: 'accueil-card-massage', label: 'Carte Massage', fields: ['title', 'body', 'button'], defaults: {
       title: 'Massage',
-      body: 'Massage intuitif, massage aquatique et massage éclair.',
+      body: 'Massage intuitif, aquatique et éclair.',
       button_label: 'Découvrir', button_url: 'l5d2lm-massage.html'
     } },
     { page: 'l5d2lm-index', blockKey: 'accueil-card-corps-expression', label: 'Carte Corps & expression', fields: ['title', 'body', 'button'], defaults: {
