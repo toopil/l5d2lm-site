@@ -55,6 +55,8 @@ export function eventForm(entry, fromPreview = false) {
         ${input('price', 'Tarif indicatif', 'text', 'maxlength="160"')}
         ${input('info_url', 'Lien vers un flyer ou des informations', 'url', 'maxlength="2000"')}
         ${select('registration', 'Inscriptions', registrationLabels)}
+        ${input('registration_deadline', 'Dernier jour pour s’inscrire (facultatif)', 'date', 'min="0001-01-01" max="9999-12-31"')}
+        <p class="agenda-hint">Les inscriptions ferment au début de l’activité, ou plus tôt si une date limite est fixée. Sans heure de début, elles ferment à minuit au début de la journée.</p>
         ${select('registration_destination', 'Où les visiteurs s’inscrivent',
           { agenda: 'Directement sur l’agenda', external: 'Via un formulaire externe' }, registrationDestination)}
         ${input('capacity', 'Nombre de places (facultatif)', 'number', 'min="1" max="2147483647" step="1"')}
@@ -104,7 +106,7 @@ export function readEventForm(form) {
   const photo = safePhotoUrl(fields.photo_url);
   if (fields.photo_url && !photo) throw new Error('Choisissez un lien HTTPS vers une photo publique.');
   fields.photo_url = photo || null;
-  for (const key of ['start_date', 'end_date', 'start_time', 'end_time', 'deadline_fixed']) {
+  for (const key of ['start_date', 'end_date', 'start_time', 'end_time', 'deadline_fixed', 'registration_deadline']) {
     fields[key] ||= null;
   }
   fields.capacity = fields.capacity ? Number(fields.capacity) : null;
@@ -114,6 +116,9 @@ export function readEventForm(form) {
   fields.deadline_months = fields.deadline_mode === 'relative' ? Number(fields.deadline_months) : null;
   if (fields.deadline_mode !== 'fixed') fields.deadline_fixed = null;
   if (!fields.title) throw new Error('Indiquez un titre.');
+  if (fields.registration_deadline && fields.start_date && fields.registration_deadline > fields.start_date) {
+    throw new Error('La date limite d’inscription doit être au plus tard à la date de début.');
+  }
   if (fields.end_date && (!fields.start_date || fields.end_date < fields.start_date)) {
     throw new Error('La fin doit être à la date du début ou après.');
   }

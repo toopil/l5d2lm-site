@@ -29,6 +29,10 @@ let noticeRequestId;
 let calendarHost;
 let showCalendar;
 
+const mailDateFormat = new Intl.DateTimeFormat('fr-CH', {
+  dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Zurich'
+});
+
 function report(message, isError = false) {
   status.textContent = message;
   status.classList.toggle('agenda-error', isError);
@@ -113,10 +117,84 @@ async function loadRegistrations(entry) {
     result.innerHTML = participants.length ? `<ul>${participants.map((person) =>
       `<li><strong>${escapeText(person.full_name)}</strong> · ${escapeText(person.email)}
         <small> · ${person.cancelled_at ? 'Désistement' : person.kind === 'waitlist' ? 'Liste d’attente' :
-          person.kind === 'preregistration' ? 'Préinscription' : 'Inscription'}</small></li>`).join('')}</ul>` :
+          person.kind === 'preregistration' ? 'Préinscription' : 'Inscription'}</small>
+        ${person.cancelled_at ? '' : `<div class="agenda-toolbar">
+          ${person.kind === 'preregistration' && entry.published_at && !entry.archived &&
+            !['cancelled', 'finished'].includes(entry.stage) ?
+            `<button type="button" data-action="confirm-registration" data-registration-id="${escapeText(person.id)}"
+              aria-label="Confirmer la place de ${escapeText(person.full_name)}">Confirmer la place</button>` : ''}
+          <button type="button" data-action="withdraw-registration" data-registration-id="${escapeText(person.id)}"
+            aria-label="Enregistrer le désistement de ${escapeText(person.full_name)}">Enregistrer le désistement</button>
+        </div>`}</li>`).join('')}</ul>` :
       '<p>Aucune inscription pour cette activité.</p>';
   } catch {
     if (result.isConnected) result.textContent = 'Impossible de charger les inscriptions.';
+  }
+}
+
+async function loadMailStatus(entry) {
+  const result = host.querySelector('[data-mail-status]');
+  if (!result || result.getAttribute('aria-busy') === 'true') return;
+  result.setAttribute('aria-busy', 'true');
+  result.textContent = 'Chargement…';
+  const labels = { sent: 'Envoyé', pending: 'En attente', failed: 'En erreur · réessai prévu', skipped: 'Écarté' };
+  try {
+    const messages = [];
+    for (;;) {
+      const { data, error } = await client.rpc('l5d2lm_agenda_mail_status', {
+        p_event_id: entry.id, p_offset: messages.length
+      });
+      if (!result.isConnected) return;
+      if (error) throw error;
+      messages.push(...data);
+      if (data.length < 100) break;
+    }
+    result.innerHTML = messages.length ? `<ul>${messages.map((message) =>
+      `<li><strong>${escapeText(message.subject)}</strong>${message.recipient ? ' · ' + escapeText(message.recipient) : ''}
+        <small> · ${escapeText(labels[message.status] ?? 'État inconnu')}${message.sent_at ?
+          ' · ' + escapeText(mailDateFormat.format(new Date(message.sent_at))) : ''}</small></li>`).join('')}</ul>` :
+      '<p>Aucun courriel pour cette activité.</p>';
+  } catch {
+    result.textContent = 'Impossible de charger le suivi des courriels.';
+  } finally {
+    result.setAttribute('aria-busy', 'false');
+  }
+}
+
+async function manageRegistration(button, action) {
+  if (loading) {
+    report('Actualisation en cours. Réessayez dans un instant.');
+    return;
+  }
+  const attempt = generation;
+  const activity = current;
+  const confirmation = action === 'confirm';
+  if (!confirm(confirmation ? 'Confirmer la place de cette personne ?' :
+    'Enregistrer ce désistement ? Si une place se libère, elle peut être attribuée à la première personne en attente.')) return;
+  button.disabled = true;
+  busy = true;
+  try {
+    const { data, error } = await client.rpc('l5d2lm_agenda_manage_registration', {
+      p_event_id: activity.id, p_registration_id: button.dataset.registrationId, p_action: action
+    });
+    if (attempt !== generation) return;
+    if (error) throw error;
+    if (data !== true) throw new Error('Opération non confirmée.');
+    const counts = await loadRegistrationCounts();
+    if (attempt !== generation) return;
+    registrationCounts = counts;
+    report(confirmation ? 'Place confirmée.' : 'Désistement enregistré.');
+    render(true);
+  } catch (error) {
+    if (attempt !== generation) return;
+    if (error.code === '42501') {
+      lock('Cette session n’a plus accès à l’agenda. Reconnectez-vous dans Gestion.');
+      return;
+    }
+    report(error.code === 'PT409' ? error.message : 'Opération non confirmée. Actualise les inscriptions avant de réessayer.', true);
+  } finally {
+    if (attempt === generation) busy = false;
+    button.disabled = false;
   }
 }
 
@@ -239,8 +317,17 @@ function render(focus = false) {
       </div>
       <h2 tabindex="-1">Inscriptions · ${escapeText(current.title)}</h2>
       <div data-registrant-list aria-live="polite">Chargement…</div>
+      <details>
+        <summary>Suivi des courriels</summary>
+        <button type="button" data-action="refresh-mail">Actualiser le suivi</button>
+        <div data-mail-status aria-live="polite"></div>
+      </details>
     </section>`;
     loadRegistrations(current);
+    const entry = current;
+    host.querySelector('details').addEventListener('toggle', (event) => {
+      if (event.currentTarget.open) loadMailStatus(entry);
+    });
   } else if (screen === 'notice' || screen === 'cancel-notice') {
     const cancellation = screen === 'cancel-notice';
     const label = cancellation ? 'Annuler et prévenir' : 'Prévenir les inscrits';
@@ -378,6 +465,14 @@ host.addEventListener('click', (event) => {
   }
   const action = button.dataset.action;
   if (!action) return;
+  if (action === 'confirm-registration' || action === 'withdraw-registration') {
+    manageRegistration(button, action === 'confirm-registration' ? 'confirm' : 'withdraw');
+    return;
+  }
+  if (action === 'refresh-mail') {
+    loadMailStatus(current);
+    return;
+  }
   if (action === 'back') {
     if (host.querySelector('form[data-dirty]') && !confirm('Quitter ce formulaire sans enregistrer ?')) return;
     if (screen === 'preview-edit') screen = 'preview';
@@ -391,7 +486,7 @@ host.addEventListener('click', (event) => {
     screen = action;
   } else if (action === 'duplicate') {
     current = { ...current, id: crypto.randomUUID(), title: current.title.slice(0, 151) + ' (copie)',
-      version: null, archived: false, published_at: null, stage: 'idea', registration: 'closed' };
+      version: null, archived: false, published_at: null, stage: 'idea', registration: 'closed', registration_deadline: null };
     screen = 'new';
   } else if (['edit', 'detail', 'preview', 'preview-edit', 'registrations'].includes(action)) {
     if (host.querySelector('form[data-notice-form][data-dirty]') &&

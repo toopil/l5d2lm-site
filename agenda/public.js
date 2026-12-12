@@ -1,4 +1,4 @@
-import { createCalendar, eventDetails } from './calendar.js';
+import { createCalendar, eventDetails, signupDeadlinePassed } from './calendar.js';
 import { bindRegistrationForm, showCancellationForm } from './registration.js';
 
 const root = document.querySelector('[data-agenda-public]');
@@ -12,7 +12,7 @@ root.append(calendarHost, detailHost, cancellationHost);
 const detailLink = (id) => '?activite=' + encodeURIComponent(id);
 const showCalendar = createCalendar(calendarHost, { eventLink: detailLink });
 const { url, publishableKey } = window.l5d2lmSupabaseConfig ?? {};
-const fields = 'id,title,category,stage,registration,start_date,end_date,start_time,end_time,place,address,photo_url,photo_alt,description,practical_info,capacity,waitlist_enabled,booking_full,price,info_url,registration_url';
+const fields = 'id,title,category,stage,registration,start_date,end_date,start_time,end_time,place,address,photo_url,photo_alt,description,practical_info,capacity,waitlist_enabled,booking_full,price,info_url,registration_url,registration_closes_at';
 let entries = [];
 let request;
 let renderedDetail;
@@ -91,8 +91,10 @@ async function refresh(focus = false) {
       lastId = page.at(-1).id;
     }
     if (request !== controller) return;
-    const unchanged = JSON.stringify(entries) === JSON.stringify(results) && status.hidden;
-    entries = results;
+    const updated = results.map((entry) => signupDeadlinePassed(entry)
+      ? { ...entry, registration: 'closed', booking_full: false } : entry);
+    const unchanged = JSON.stringify(entries) === JSON.stringify(updated) && status.hidden;
+    entries = updated;
     status.hidden = true;
     if (!unchanged || focus) render(focus);
   } catch (error) {

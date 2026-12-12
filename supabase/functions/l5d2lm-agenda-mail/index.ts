@@ -74,7 +74,8 @@ Deno.serve(async (request) => {
   if (!organizerJobs && !attendeeJobs) return json({ error: 'queue_unavailable' }, 502);
 
   async function deliver(id: string, lease: string, key: string, recipient: string,
-    subject: string, text: string, ack: string) {
+    subject: string, text: string, attendee: boolean) {
+    let accepted = false;
     try {
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -86,11 +87,20 @@ Deno.serve(async (request) => {
         body: JSON.stringify({ from: sender, to: [recipient], subject, text }),
         signal: AbortSignal.timeout(8_000),
       });
-      if (!response.ok) return false;
-      return (await rpc(ack, { p_id: id, p_lease: lease })).ok;
+      accepted = response.ok;
     } catch {
-      return false;
+      // Une réponse perdue reste dédoublonnée par le prestataire au prochain essai.
     }
+
+    const args = { p_id: id, p_lease: lease };
+    try {
+      if (!accepted) {
+        await rpc('l5d2lm_agenda_mail_failed', { ...args, p_attendee: attendee });
+        return false;
+      }
+      const ack = attendee ? 'l5d2lm_agenda_finish_attendee_mail' : 'l5d2lm_agenda_finish_registration_mail';
+      return (await rpc(ack, args)).ok;
+    } catch { return false; }
   }
 
   let delivered = 0;
@@ -102,7 +112,7 @@ Deno.serve(async (request) => {
     const sent = await deliver(job.registration_id, job.lease, 'l5d2lm/agenda/' + job.registration_id, recipient,
       `L5D2LM · Nouvelle ${kind}`,
       `Une nouvelle ${kind} a été enregistrée pour « ${job.event_title} ».\n\nRetrouve les inscriptions dans Mon agenda.\n${agendaUrl}`,
-      'l5d2lm_agenda_finish_registration_mail');
+      false);
     if (sent) delivered += 1;
     else retry += 1;
   }
@@ -121,7 +131,7 @@ Deno.serve(async (request) => {
     cancelUrl.hash = new URLSearchParams({ desistement: job.cancel_token }).toString();
     const text = `${job.body}\n\nFiche de l’activité\n${activityUrl}\n\nSe désister\n${cancelUrl}`;
     const sent = await deliver(job.message_id, job.lease, 'l5d2lm/agenda/participant/' + job.message_id,
-      job.recipient, 'L5D2LM · ' + job.subject, text, 'l5d2lm_agenda_finish_attendee_mail');
+      job.recipient, 'L5D2LM · ' + job.subject, text, true);
     if (sent) delivered += 1;
     else retry += 1;
   }

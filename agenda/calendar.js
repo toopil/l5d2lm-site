@@ -23,12 +23,15 @@ export const registrationLabels = {
 };
 
 const activityEnded = (entry) => ['cancelled', 'finished'].includes(entry.stage);
-const full = (entry) => !activityEnded(entry) && (entry.booking_full || entry.registration === 'full');
-const waiting = (entry) => !activityEnded(entry) && entry.booking_full &&
+export const signupDeadlinePassed = (entry) => Date.parse(entry.registration_closes_at) <= Date.now();
+const full = (entry) => !activityEnded(entry) && !signupDeadlinePassed(entry) &&
+  (entry.booking_full || entry.registration === 'full');
+const waiting = (entry) => !activityEnded(entry) && !signupDeadlinePassed(entry) && entry.booking_full &&
   entry.waitlist_enabled && entry.registration === 'open' && !entry.registration_url;
 
 function registrationLabel(entry) {
   if (activityEnded(entry)) return '';
+  if (signupDeadlinePassed(entry)) return 'Inscriptions fermées';
   if (waiting(entry)) return 'Complet · Liste d’attente';
   if (full(entry)) return 'Complet';
   if (entry.registration === 'open') return 'Inscriptions ouvertes';
@@ -42,6 +45,9 @@ const isoDate = (date) => date.toISOString().slice(0, 10);
 const monthFormat = new Intl.DateTimeFormat('fr-CH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const dateFormat = new Intl.DateTimeFormat('fr-CH', { dateStyle: 'long', timeZone: 'UTC' });
 const zurichFormat = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'short', timeZone: 'Europe/Zurich' });
+const cutoffFormat = new Intl.DateTimeFormat('fr-CH', {
+  dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Zurich'
+});
 
 export const zurichToday = () => zurichFormat.format(new Date());
 export const formatDay = (date) => dateFormat.format(civilDate(date));
@@ -107,7 +113,8 @@ export function eventRow(entry, isPrivate, link = '') {
 
 export function eventDetails(entry, contactUrl, registrationView, publicEventUrl) {
   const info = entry.stage !== 'cancelled' && safeUrl(entry.info_url);
-  const canRegister = !activityEnded(entry) && ['open', 'preopen'].includes(entry.registration) &&
+  const registrationOpen = !activityEnded(entry) && !signupDeadlinePassed(entry) && ['open', 'preopen'].includes(entry.registration);
+  const canRegister = registrationOpen &&
     (!full(entry) || waiting(entry));
   const signup = canRegister && safeUrl(entry.registration_url);
   const inlineSignup = canRegister && !signup && registrationView;
@@ -122,6 +129,8 @@ export function eventDetails(entry, contactUrl, registrationView, publicEventUrl
     <h2 tabindex="-1">${escapeText(entry.title)}</h2>
     <p><strong>${escapeText(stages[entry.stage])}</strong>
       ${registrationLabel(entry) ? ' · ' + registrationLabel(entry) : ''}</p>
+    ${registrationOpen && entry.registration_closes_at ?
+      `<p class="agenda-hint">Inscriptions jusqu’au ${escapeText(cutoffFormat.format(new Date(entry.registration_closes_at)))}.</p>` : ''}
     <p>${escapeText(dateRange(entry))}${entry.place ? ' · ' + escapeText(entry.place) : ''}</p>
     ${entry.address ? `<p class="agenda-text">${escapeText(entry.address)}</p>` : ''}
     ${photo ? `<img class="agenda-photo" src="${escapeText(photo)}" alt="${escapeText(entry.photo_alt)}"
