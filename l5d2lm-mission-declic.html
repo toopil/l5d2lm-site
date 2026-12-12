@@ -12,22 +12,25 @@
   <meta property="og:title" content="Page en construction | Les 5 doigts de la main">
   <meta property="og:description" content="Cette page des 5 doigts de la main est temporairement en construction.">
   <meta property="og:image" content="https://toopil.github.io/l5d2lm-site/l5d2lm-logo-principal.png">
-  <link rel="stylesheet" href="l5d2lm-style.css?v=20261023a">
-  <script defer src="l5d2lm-script.js?v=20261023a"></script>
+  <link rel="stylesheet" href="l5d2lm-style.css?v=20261212a">
+  <script defer src="l5d2lm-script.js?v=20261212a"></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
   <header class="site-header">
     <div class="container nav-wrap">
       <a class="brand" href="l5d2lm-index.html">Les 5 doigts de la main</a>
-      <button class="nav-toggle" aria-expanded="false" aria-controls="navigation">Menu</button>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="navigation">Menu</button>
       <nav class="site-nav" id="navigation" aria-label="Navigation principale">
         <ul class="nav-list">
           <li><a href="l5d2lm-index.html">Accueil</a></li>
           <li class="nav-group">
-            <a href="l5d2lm-index.html#espaces">Propositions</a>
-            <ul class="subnav">
-              <!-- NAV_ITEM:massage --><li><a href="l5d2lm-massage.html">Massage intuitif &amp; massage éclair</a></li><!-- /NAV_ITEM -->
+            <div class="nav-group__label">
+              <a href="l5d2lm-index.html#espaces">Propositions</a>
+              <button class="nav-subtoggle" type="button" aria-label="Sous-menu Propositions" aria-expanded="false" aria-controls="propositions-navigation" hidden>⌄</button>
+            </div>
+            <ul class="subnav" id="propositions-navigation">
+              <!-- NAV_ITEM:massage --><li><a href="l5d2lm-massage.html">Massages <span>Intuitif, aquatique et éclair</span></a></li><!-- /NAV_ITEM -->
               <!-- NAV_ITEM:corps-expression --><li><a href="l5d2lm-corps-expression.html">Corps &amp; expression</a></li><!-- /NAV_ITEM -->
               <!-- NAV_ITEM:colo-pour-adultes --><li><a href="l5d2lm-colos-sejours.html">Colo pour adultes</a></li><!-- /NAV_ITEM -->
               <!-- NAV_ITEM:animations-participatives --><li><a href="l5d2lm-animations-participatives.html">Animations participatives</a></li><!-- /NAV_ITEM -->

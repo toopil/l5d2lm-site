@@ -30,7 +30,7 @@ TEXT_SNAPSHOT_PATH = ROOT / "build" / "published-texts.snapshot.json"
 
 # Bump ce numéro de version quand l5d2lm-style.css ou l5d2lm-script.js changent,
 # pour casser le cache navigateur (même mécanisme que les logos, voir ?v=... dessus).
-ASSET_VERSION = "20261023a"  # ex: "20260901" — vide = pas de paramètre de version
+ASSET_VERSION = "20261212a"  # ex: "20260901" — vide = pas de paramètre de version
 
 # Lecture publique uniquement (RLS dédiée aux médias publiés) : la même clé
 # publishable déjà utilisée côté client, sans danger à committer/exposer en CI.
@@ -202,6 +202,22 @@ def resolve_text_blocks() -> dict:
 
 TEXT_MARKER_RE_TEMPLATE = r"<!-- TEXT:{block_key}:{field} -->(.*?)<!-- /TEXT -->"
 TEXT_ANCHOR_RE = re.compile(r'(<a\b[^>]*?\bhref=")[^"]*(")([^>]*>)(.*?)(</a>)', re.DOTALL)
+CONTACT_BUTTON_URL_ALIASES = {
+    "l5d2lm-contact.html?category=massage&offer=Massage éclair":
+        "l5d2lm-contact.html?category=massage&offer=reveil-energetique",
+    "l5d2lm-contact.html?category=massage&offer=transmission-Massage éclair":
+        "l5d2lm-contact.html?category=massage&offer=transmission-reveil-energetique",
+}
+
+
+def correct_published_copy(page_slug: str, block_key: str, value: str) -> str:
+    if block_key in ("accueil-card-corps-expression", "playful-extatique"):
+        return re.sub(r"\bplayful extatique\b", "Jeu danse", value, flags=re.IGNORECASE)
+    if page_slug == "l5d2lm-massage":
+        return (value.replace("Le Massage éclair", "Le massage éclair")
+                     .replace("Recevoir un Massage éclair", "Recevoir un massage éclair")
+                     .replace("De la musique peut être proposé.", "De la musique peut être proposée."))
+    return value
 
 
 def _substitute_text_field(content: str, block_key: str, field: str, render) -> str:
@@ -237,6 +253,8 @@ def substitute_text_blocks(content: str, page_slug: str, published: dict) -> str
                 url = row.get("button_url")
                 if not label or not url or not is_safe_url(url):
                     continue
+                label = correct_published_copy(page_slug, block["block_key"], label)
+                url = CONTACT_BUTTON_URL_ALIASES.get(url, url)
                 content = _substitute_text_field(
                     content, block["block_key"], "button",
                     lambda current, label=label, url=url: TEXT_ANCHOR_RE.sub(
@@ -248,6 +266,7 @@ def substitute_text_blocks(content: str, page_slug: str, published: dict) -> str
             value = row.get(field)
             if not value:
                 continue
+            value = correct_published_copy(page_slug, block["block_key"], value)
             if field == "body":
                 rendered = render_body(value)
             elif field == "lead":
@@ -386,7 +405,7 @@ def render_proposition_slot(slot: dict, media: dict | None) -> str:
         return (
             '<div class="flip-card__media">\n'
             f'                  {band}\n'
-            f'                  <img src="{html.escape(src, quote=True)}" alt="{alt}" loading="lazy">\n'
+            f'                  <img src="{html.escape(src, quote=True)}" alt="{alt}" loading="lazy" decoding="async">\n'
             '                </div>'
         )
     fallback = slot.get("fallback")
@@ -399,7 +418,7 @@ def render_proposition_slot(slot: dict, media: dict | None) -> str:
         return (
             '<div class="flip-card__media">\n'
             f'                  {band}\n'
-            f'                  <img src="{fallback["src"]}" alt=""{dims}>\n'
+            f'                  <img src="{fallback["src"]}" alt=""{dims} loading="lazy" decoding="async">\n'
             '                </div>'
         )
     title = html.escape(slot["title"])
@@ -418,10 +437,10 @@ def render_postcard_slot(slot: dict, media: dict | None) -> str:
     if media:
         src = html.escape(_slot_image_src(media), quote=True)
         alt = html.escape(media.get("alt_text") or "", quote=True)
-        return f'<div class="postcard"><img src="{src}" alt="{alt}"></div>'
+        return f'<div class="postcard"><img src="{src}" alt="{alt}" loading="lazy" decoding="async"></div>'
     fallback = slot.get("fallback")
     if fallback:
-        return f'<div class="postcard"><img src="{fallback["src"]}" alt=""></div>'
+        return f'<div class="postcard"><img src="{fallback["src"]}" alt="" loading="lazy" decoding="async"></div>'
     # Pas encore de photo, pas de fallback : mieux vaut ne rien casser
     # visuellement dans la bande de cartes postales qu'afficher une image
     # cassée — le prochain emplacement vide utilisera plutôt un fallback.
@@ -436,10 +455,10 @@ def render_card_photo_slot(slot: dict, media: dict | None) -> str:
     if media:
         src = html.escape(_slot_image_src(media), quote=True)
         alt = html.escape(media.get("alt_text") or "", quote=True)
-        return f'<div class="card-photo"><img src="{src}" alt="{alt}" loading="lazy"></div>'
+        return f'<div class="card-photo"><img src="{src}" alt="{alt}" loading="lazy" decoding="async"></div>'
     fallback = slot.get("fallback")
     if fallback:
-        return f'<div class="card-photo"><img src="{fallback["src"]}" alt=""></div>'
+        return f'<div class="card-photo"><img src="{fallback["src"]}" alt="" loading="lazy" decoding="async"></div>'
     return ""
 
 
@@ -451,7 +470,7 @@ def render_float_slot(slot: dict, media: dict | None) -> str:
     src = html.escape(_slot_image_src(media), quote=True)
     alt = html.escape(media.get("alt_text") or "", quote=True)
     side = "left" if slot.get("float_side") == "left" else "right"
-    return f'<div class="anchor-photo anchor-photo--{side}"><img src="{src}" alt="{alt}" loading="lazy"></div>'
+    return f'<div class="anchor-photo anchor-photo--{side}"><img src="{src}" alt="{alt}" loading="lazy" decoding="async"></div>'
 
 
 def render_band_slot(slot: dict, media: dict | None) -> str:
@@ -459,7 +478,7 @@ def render_band_slot(slot: dict, media: dict | None) -> str:
         return ""
     src = html.escape(_slot_image_src(media), quote=True)
     alt = html.escape(media.get("alt_text") or "", quote=True)
-    return f'<div class="photo-single"><img src="{src}" alt="{alt}" loading="lazy"></div>'
+    return f'<div class="photo-single"><img src="{src}" alt="{alt}" loading="lazy" decoding="async"></div>'
 
 
 def render_slot(slot: dict, media: dict | None, hidden_slot_keys: set[str] | None = None) -> str:
@@ -499,7 +518,7 @@ PHOTO_BAND_RE = re.compile(r'<div class="photo-band">.*?</div>\n?', re.DOTALL)
 def render_postcard_band(section_slug: str, visible_count: int, pool: list) -> str:
     shown = pool[:visible_count]
     cards = "\n".join(
-        '      <div class="postcard"><img src="{src}" alt="{alt}" title="{title}"></div>'.format(
+        '      <div class="postcard"><img src="{src}" alt="{alt}" title="{title}" loading="lazy" decoding="async"></div>'.format(
             src=html.escape(item["src"], quote=True),
             alt=html.escape(item["alt"], quote=True),
             title=html.escape(item["annotation"], quote=True),

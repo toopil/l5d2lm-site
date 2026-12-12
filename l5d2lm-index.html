@@ -11,22 +11,25 @@
   <meta property="og:title" content="Les 5 doigts de la main | Ateliers, massages et projets collectifs en Valais">
   <meta property="og:description" content="Les 5 doigts de la main rassemble en Suisse romande et en France des ateliers, massages intuitifs, colos pour adultes, animations participatives et espaces pour créer du lien.">
   <meta property="og:image" content="https://toopil.github.io/l5d2lm-site/l5d2lm-logo-principal.png">
-  <link rel="stylesheet" href="l5d2lm-style.css?v=20261023a">
-  <script defer src="l5d2lm-script.js?v=20261023a"></script>
+  <link rel="stylesheet" href="l5d2lm-style.css?v=20261212a">
+  <script defer src="l5d2lm-script.js?v=20261212a"></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
   <header class="site-header">
     <div class="container nav-wrap">
       <a class="brand" href="l5d2lm-index.html">Les 5 doigts de la main</a>
-      <button class="nav-toggle" aria-expanded="false" aria-controls="navigation">Menu</button>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="navigation">Menu</button>
       <nav class="site-nav" id="navigation" aria-label="Navigation principale">
         <ul class="nav-list">
           <li><a href="l5d2lm-index.html">Accueil</a></li>
           <li class="nav-group">
-            <a href="l5d2lm-index.html#espaces">Propositions</a>
-            <ul class="subnav">
-              <!-- NAV_ITEM:massage --><li><a href="l5d2lm-massage.html">Massage intuitif &amp; massage éclair</a></li><!-- /NAV_ITEM -->
+            <div class="nav-group__label">
+              <a href="l5d2lm-index.html#espaces">Propositions</a>
+              <button class="nav-subtoggle" type="button" aria-label="Sous-menu Propositions" aria-expanded="false" aria-controls="propositions-navigation" hidden>⌄</button>
+            </div>
+            <ul class="subnav" id="propositions-navigation">
+              <!-- NAV_ITEM:massage --><li><a href="l5d2lm-massage.html">Massages <span>Intuitif, aquatique et éclair</span></a></li><!-- /NAV_ITEM -->
               <!-- NAV_ITEM:corps-expression --><li><a href="l5d2lm-corps-expression.html">Corps &amp; expression</a></li><!-- /NAV_ITEM -->
               <!-- NAV_ITEM:colo-pour-adultes --><li><a href="l5d2lm-colos-sejours.html">Colo pour adultes</a></li><!-- /NAV_ITEM -->
               <!-- NAV_ITEM:animations-participatives --><li><a href="l5d2lm-animations-participatives.html">Animations participatives</a></li><!-- /NAV_ITEM -->
@@ -74,35 +77,35 @@
           <article class="card">
             <h3><!-- TEXT:accueil-card-massage:title -->Massage<!-- /TEXT --></h3>
             <!-- TEXT:accueil-card-massage:body --><p>Massage intuitif, aquatique et éclair.</p><!-- /TEXT -->
-            <!-- TEXT:accueil-card-massage:button --><a class="card-link" href="l5d2lm-massage.html">Découvrir</a><!-- /TEXT -->
+            <!-- TEXT:accueil-card-massage:button --><a class="card-link" href="l5d2lm-massage.html">Découvrir les massages</a><!-- /TEXT -->
           </article>
           <!-- /NAV_ITEM -->
           <!-- NAV_ITEM:corps-expression -->
           <article class="card">
             <h3><!-- TEXT:accueil-card-corps-expression:title -->Corps &amp; expression<!-- /TEXT --></h3>
-            <!-- TEXT:accueil-card-corps-expression:body --><p>Playful extatique, improvisation, réveil du corps, jeux de mouvement et « À portée de main ».</p><!-- /TEXT -->
-            <!-- TEXT:accueil-card-corps-expression:button --><a class="card-link" href="l5d2lm-corps-expression.html">Découvrir</a><!-- /TEXT -->
+            <!-- TEXT:accueil-card-corps-expression:body --><p>Jeu danse, improvisation, réveil du corps, jeux de mouvement et « À portée de main ».</p><!-- /TEXT -->
+            <!-- TEXT:accueil-card-corps-expression:button --><a class="card-link" href="l5d2lm-corps-expression.html">Découvrir Corps &amp; expression</a><!-- /TEXT -->
           </article>
           <!-- /NAV_ITEM -->
           <!-- NAV_ITEM:colo-pour-adultes -->
           <article class="card">
             <h3><!-- TEXT:accueil-card-colo:title -->Colo pour adultes<!-- /TEXT --></h3>
             <!-- TEXT:accueil-card-colo:body --><p>Retrouver l’esprit d’une colo et construire ensemble un séjour où chacun peut apporter sa magie.</p><!-- /TEXT -->
-            <!-- TEXT:accueil-card-colo:button --><a class="card-link" href="l5d2lm-colos-sejours.html">Découvrir</a><!-- /TEXT -->
+            <!-- TEXT:accueil-card-colo:button --><a class="card-link" href="l5d2lm-colos-sejours.html">Découvrir la colo</a><!-- /TEXT -->
           </article>
           <!-- /NAV_ITEM -->
           <!-- NAV_ITEM:animations-participatives -->
           <article class="card">
             <h3><!-- TEXT:accueil-card-animation:title -->Animations participatives<!-- /TEXT --></h3>
             <!-- TEXT:accueil-card-animation:body --><p>Des jeux et propositions vivantes pour rendre chacun acteur et créer des souvenirs de groupe marquants.</p><!-- /TEXT -->
-            <!-- TEXT:accueil-card-animation:button --><a class="card-link" href="l5d2lm-animations-participatives.html">Découvrir</a><!-- /TEXT -->
+            <!-- TEXT:accueil-card-animation:button --><a class="card-link" href="l5d2lm-animations-participatives.html">Découvrir les animations</a><!-- /TEXT -->
           </article>
           <!-- /NAV_ITEM -->
           <!-- NAV_ITEM:espaces-a-decouvrir -->
           <article class="card">
             <h3><!-- TEXT:accueil-card-espaces:title -->Espaces à découvrir<!-- /TEXT --></h3>
             <!-- TEXT:accueil-card-espaces:body --><p>Des lieux, associations, écoles et initiatives existantes à faire connaître.</p><!-- /TEXT -->
-            <!-- TEXT:accueil-card-espaces:button --><a class="card-link" href="l5d2lm-espaces-a-decouvrir.html">Explorer</a><!-- /TEXT -->
+            <!-- TEXT:accueil-card-espaces:button --><a class="card-link" href="l5d2lm-espaces-a-decouvrir.html">Explorer les espaces</a><!-- /TEXT -->
           </article>
           <!-- /NAV_ITEM -->
         </div>
@@ -110,9 +113,9 @@
     </section>
 
     <div class="photo-band" data-postcard-band="accueil" data-visible-count="3">
-      <div class="postcard"><img src="media/site/54e53e7a-ff35-4ee7-ad8f-4e3adacebe88_l5d2lm-photo-espaces.webp" alt="" title=""></div>
-      <div class="postcard"><img src="media/site/df2b01d7-1483-4eae-ab97-d537c811db1a_l5d2lm-photo-colo.webp" alt="" title=""></div>
-      <div class="postcard"><img src="media/site/a478adf5-3822-4631-943f-57da9fb28f0c_l5d2lm-photo-index-2.webp" alt="" title=""></div>
+      <div class="postcard"><img src="media/site/54e53e7a-ff35-4ee7-ad8f-4e3adacebe88_l5d2lm-photo-espaces.webp" alt="" title="" loading="lazy" decoding="async"></div>
+      <div class="postcard"><img src="media/site/df2b01d7-1483-4eae-ab97-d537c811db1a_l5d2lm-photo-colo.webp" alt="" title="" loading="lazy" decoding="async"></div>
+      <div class="postcard"><img src="media/site/a478adf5-3822-4631-943f-57da9fb28f0c_l5d2lm-photo-index-2.webp" alt="" title="" loading="lazy" decoding="async"></div>
     </div>
     <script type="application/json" data-postcard-pool="accueil">[{"src": "media/site/54e53e7a-ff35-4ee7-ad8f-4e3adacebe88_l5d2lm-photo-espaces.webp", "alt": "", "annotation": ""}, {"src": "media/site/df2b01d7-1483-4eae-ab97-d537c811db1a_l5d2lm-photo-colo.webp", "alt": "", "annotation": ""}, {"src": "media/site/a478adf5-3822-4631-943f-57da9fb28f0c_l5d2lm-photo-index-2.webp", "alt": "", "annotation": ""}]</script>
 

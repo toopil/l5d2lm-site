@@ -434,7 +434,7 @@
   // choisi ici (voir build/slots.py, kind "float"/"band" pour le détail du
   // rendu et la garantie « jamais de chevauchement avec le texte »).
   const SLOT_DEFINITIONS = [
-    { slotKey: 'corps-expression:playful-extatique', pageLabel: 'Corps & expression', label: 'Playful extatique', fallbackFilename: 'l5d2lm-photo-corps-expression-2.jpg' },
+    { slotKey: 'corps-expression:playful-extatique', pageLabel: 'Corps & expression', label: 'Jeu danse', fallbackFilename: 'l5d2lm-photo-corps-expression-2.jpg' },
     { slotKey: 'corps-expression:theatre-improvisation', pageLabel: 'Corps & expression', label: 'Théâtre d’improvisation' },
     { slotKey: 'corps-expression:reveil-du-corps', pageLabel: 'Corps & expression', label: 'Réveil du corps' },
     { slotKey: 'corps-expression:jeux-de-mouvement', pageLabel: 'Corps & expression', label: 'Jeux de mouvement', fallbackFilename: 'l5d2lm-photo-corps-expression-jeux.jpg' },
@@ -546,27 +546,27 @@
     { page: 'l5d2lm-index', blockKey: 'accueil-card-massage', label: 'Carte Massage', fields: ['title', 'body', 'button'], defaults: {
       title: 'Massage',
       body: 'Massage intuitif, aquatique et éclair.',
-      button_label: 'Découvrir', button_url: 'l5d2lm-massage.html'
+      button_label: 'Découvrir les massages', button_url: 'l5d2lm-massage.html'
     } },
     { page: 'l5d2lm-index', blockKey: 'accueil-card-corps-expression', label: 'Carte Corps & expression', fields: ['title', 'body', 'button'], defaults: {
       title: 'Corps & expression',
-      body: "Playful extatique, improvisation, réveil du corps, jeux de mouvement et « À portée de main ».",
-      button_label: 'Découvrir', button_url: 'l5d2lm-corps-expression.html'
+      body: "Jeu danse, improvisation, réveil du corps, jeux de mouvement et « À portée de main ».",
+      button_label: 'Découvrir Corps & expression', button_url: 'l5d2lm-corps-expression.html'
     } },
     { page: 'l5d2lm-index', blockKey: 'accueil-card-colo', label: 'Carte Colo pour adultes', fields: ['title', 'body', 'button'], defaults: {
       title: 'Colo pour adultes',
       body: "Retrouver l’esprit d’une colo et construire ensemble un séjour où chacun peut apporter sa magie.",
-      button_label: 'Découvrir', button_url: 'l5d2lm-colos-sejours.html'
+      button_label: 'Découvrir la colo', button_url: 'l5d2lm-colos-sejours.html'
     } },
     { page: 'l5d2lm-index', blockKey: 'accueil-card-animation', label: 'Carte Animations participatives', fields: ['title', 'body', 'button'], defaults: {
       title: 'Animations participatives',
       body: "Des jeux et propositions vivantes pour rendre chacun acteur et créer des souvenirs de groupe marquants.",
-      button_label: 'Découvrir', button_url: 'l5d2lm-animations-participatives.html'
+      button_label: 'Découvrir les animations', button_url: 'l5d2lm-animations-participatives.html'
     } },
     { page: 'l5d2lm-index', blockKey: 'accueil-card-espaces', label: 'Carte Espaces à découvrir', fields: ['title', 'body', 'button'], defaults: {
       title: 'Espaces à découvrir',
       body: "Des lieux, associations, écoles et initiatives existantes à faire connaître.",
-      button_label: 'Explorer', button_url: 'l5d2lm-espaces-a-decouvrir.html'
+      button_label: 'Explorer les espaces', button_url: 'l5d2lm-espaces-a-decouvrir.html'
     } },
     { page: 'l5d2lm-index', blockKey: 'accueil-formats', label: '« Des formats qui se construisent ensemble »', fields: ['title', 'body', 'button'], defaults: {
       title: 'Des formats qui se construisent ensemble',
@@ -595,7 +595,7 @@
     { page: 'l5d2lm-massage', blockKey: 'reveil-energetique', label: 'Massage éclair', fields: ['title', 'lead', 'body'], defaults: {
       title: 'Massage éclair',
       lead: 'Recevoir.\nRéveiller.\nApprendre à transmettre.',
-      body: "Le Massage éclair est une pratique très courte, d’environ trois minutes, qui peut être donnée ou reçue à différents moments de la journée : au travail, pendant une activité bénévole, après une journée fatigante ou simplement entre proches.\n\n> Deux façons de la découvrir : la recevoir, ou apprendre à la transmettre à votre tour.\n\n**Durée :** environ trois minutes par personne.\n**Formats :** individuel ou en groupe.",
+      body: "Le massage éclair est une pratique très courte, d’environ trois minutes, qui peut être donnée ou reçue à différents moments de la journée : au travail, pendant une activité bénévole, après une journée fatigante ou simplement entre proches.\n\n> Deux façons de la découvrir : la recevoir, ou apprendre à la transmettre à votre tour.\n\n**Durée :** environ trois minutes par personne.\n**Formats :** individuel ou en groupe.",
     } },
     { page: 'l5d2lm-massage', blockKey: 'massage-aquatique', label: 'Massage aquatique', fields: ['title', 'lead', 'body'], defaults: {
       title: 'Massage aquatique',
@@ -628,16 +628,16 @@
     } },
     { page: 'l5d2lm-massage', blockKey: 'massage-training-heading', label: 'En-tête « Recevoir, ou apprendre à transmettre »', fields: ['eyebrow', 'title', 'lead'], defaults: {
       eyebrow: 'Massage éclair', title: 'Recevoir, ou apprendre à transmettre',
-      lead: 'Le Massage éclair se découvre de deux façons : en le recevant, ou en apprenant à le proposer à d’autres.'
+      lead: 'Le massage éclair se découvre de deux façons : en le recevant, ou en apprenant à le proposer à d’autres.'
     } },
     { page: 'l5d2lm-massage', blockKey: 'massage-training-recevoir', label: 'Recevoir un massage éclair', fields: ['eyebrow', 'title', 'body', 'button'], defaults: {
       eyebrow: 'Recevoir', title: 'Recevoir un massage éclair',
-      body: "Le Massage éclair est une pratique très courte, d’environ trois minutes, qui peut être proposée à différents moments de la journée.\n\nIl peut trouver sa place au travail, pendant une activité bénévole, après une journée fatigante, lors d’un événement ou simplement entre proches.\n\nQuelques minutes permettent d’apporter de l’attention au corps, de remettre du mouvement et de créer un court moment de présence.\n\n**Durée :** environ 3 minutes par personne.\n**Formats :** individuel ou groupe.",
+      body: "Le massage éclair est une pratique très courte, d’environ trois minutes, qui peut être proposée à différents moments de la journée.\n\nIl peut trouver sa place au travail, pendant une activité bénévole, après une journée fatigante, lors d’un événement ou simplement entre proches.\n\nQuelques minutes permettent d’apporter de l’attention au corps, de remettre du mouvement et de créer un court moment de présence.\n\n**Durée :** environ 3 minutes par personne.\n**Formats :** individuel ou groupe.",
       button_label: 'Faire une demande', button_url: 'l5d2lm-contact.html?category=massage&offer=reveil-energetique'
     } },
     { page: 'l5d2lm-massage', blockKey: 'massage-training-transmettre', label: 'Apprendre à transmettre', fields: ['eyebrow', 'title', 'body', 'button'], defaults: {
       eyebrow: 'Apprendre à transmettre', title: 'Apprendre à transmettre le massage éclair',
-      body: "Le Massage éclair a aussi été pensé comme une pratique simple à apprendre et à réutiliser.\n\nCette transmission ne cherche pas à former des professionnels. Elle permet d’acquérir des repères accessibles pour proposer ensuite cette pratique entre proches, en famille, dans une association, une école, une entreprise ou pendant un événement.\n\n- Une séquence courte et facile à retenir.\n- Le rythme, la respiration et la qualité de présence.\n- Comment proposer sans imposer.\n- Comment adapter la pratique au lieu et aux personnes.\n- Une mise en situation où chacun peut essayer.",
+      body: "Le massage éclair a aussi été pensé comme une pratique simple à apprendre et à réutiliser.\n\nCette transmission ne cherche pas à former des professionnels. Elle permet d’acquérir des repères accessibles pour proposer ensuite cette pratique entre proches, en famille, dans une association, une école, une entreprise ou pendant un événement.\n\n- Une séquence courte et facile à retenir.\n- Le rythme, la respiration et la qualité de présence.\n- Comment proposer sans imposer.\n- Comment adapter la pratique au lieu et aux personnes.\n- Une mise en situation où chacun peut essayer.",
       button_label: 'Demander une transmission', button_url: 'l5d2lm-contact.html?category=massage&offer=transmission-reveil-energetique'
     } },
     { page: 'l5d2lm-massage', blockKey: 'massage-cta', label: 'Construire une proposition', fields: ['eyebrow', 'title', 'body', 'button'], defaults: {
@@ -659,11 +659,11 @@
       eyebrow: 'Jeu danse', title: 'Le jeu comme porte d’entrée vers la danse.', lead: 'Jeu danse / Je danse',
       body: "Pas pour apprendre les bons mouvements, mais pour jouer, essayer, improviser et voir ce qui se passe.\n\nTout peut commencer par presque rien : une consigne, une musique, un regard, une rencontre.\n\nLe jeu devient mouvement, le mouvement devient rencontre et, parfois presque sans s’en rendre compte, le jeu devient danse."
     } },
-    { page: 'l5d2lm-corps-expression', blockKey: 'playful-extatique', label: 'Playful extatique (format de Jeu danse)', fields: ['title', 'lead', 'body', 'button'], defaults: {
-      title: 'Playful extatique',
+    { page: 'l5d2lm-corps-expression', blockKey: 'playful-extatique', label: 'Jeu danse', fields: ['title', 'lead', 'body', 'button'], defaults: {
+      title: 'Jeu danse',
       lead: 'Une exploration guidée, portée par la musique.',
       body: "Une exploration guidée du corps, du mouvement et du jeu, portée par la musique. Chacun reste libre de s’approprier les propositions : sensations et émotions ont leur place.\n\n> Ce n’est ni un cours de danse ni une chorégraphie : un espace pour se lâcher sur la musique et rencontrer les autres autrement.",
-      button_label: 'Faire une demande pour Playful extatique', button_url: 'l5d2lm-contact.html?category=corps-expression&offer=playful-extatique'
+      button_label: 'Faire une demande pour Jeu danse', button_url: 'l5d2lm-contact.html?category=corps-expression&offer=playful-extatique'
     } },
     { page: 'l5d2lm-corps-expression', blockKey: 'a-portee-de-main', label: 'À portée de main (format de Jeu danse)', fields: ['title', 'lead', 'body', 'button'], defaults: {
       title: 'À portée de main',
@@ -896,7 +896,7 @@
     { page: 'l5d2lm-corps-expression', blockKey: 'corps-expression-formats-label', label: "Corps & expression — « Formats de Jeu danse »", fields: ['title'], defaults: {
       title: "Formats de Jeu danse"
     } },
-    { page: 'l5d2lm-corps-expression', blockKey: 'playful-extatique-tags', label: "Corps & expression — étiquettes Playful extatique", fields: ['title'], defaults: {
+    { page: 'l5d2lm-corps-expression', blockKey: 'playful-extatique-tags', label: "Corps & expression — étiquettes Jeu danse", fields: ['title'], defaults: {
       title: "Musique • mouvement • jeu"
     } },
     { page: 'l5d2lm-corps-expression', blockKey: 'a-portee-de-main-tags', label: "Corps & expression — étiquettes À portée de main", fields: ['title'], defaults: {

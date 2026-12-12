@@ -33,22 +33,44 @@ document.addEventListener('DOMContentLoaded', () => {
   const nav = document.querySelector('.site-nav');
 
   if (toggle && nav) {
-    toggle.addEventListener('click', () => {
-      const isOpen = nav.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', String(isOpen));
-    });
+    const subToggle = nav.querySelector('.nav-subtoggle');
+    const navGroup = subToggle?.closest('.nav-group');
+    const setSubmenu = (open) => {
+      navGroup?.classList.toggle('is-expanded', open);
+      subToggle?.setAttribute('aria-expanded', String(open));
+    };
+    const setMenu = (open) => {
+      nav.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      if (!open) setSubmenu(false);
+    };
+
+    document.documentElement.classList.add('nav-ready');
+    toggle.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+    if (subToggle && navGroup.querySelector('.subnav a')) {
+      subToggle.hidden = false;
+      subToggle.addEventListener('click', () => setSubmenu(!navGroup.classList.contains('is-expanded')));
+      navGroup.addEventListener('focusout', (event) => {
+        if (!navGroup.contains(event.relatedTarget)) setSubmenu(false);
+      });
+    }
 
     nav.addEventListener('click', (event) => {
-      if (event.target.closest('a')) {
-        nav.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
+      if (event.target.closest('a')) setMenu(false);
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!nav.contains(event.target) && !toggle.contains(event.target)) setMenu(false);
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        nav.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
+      if (event.key !== 'Escape') return;
+      if (nav.classList.contains('open') && toggle.getClientRects().length) {
+        setMenu(false);
+        toggle.focus();
+      } else if (navGroup?.classList.contains('is-expanded')) {
+        setSubmenu(false);
+        subToggle.focus();
       }
     });
   }
@@ -165,7 +187,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const trigger = event.target.closest('[data-flip-action]');
       if (!trigger) return;
       const card = trigger.closest('.flip-card');
-      if (card) setFlipped(card, trigger.dataset.flipAction === 'open');
+      if (!card) return;
+      const isOpening = trigger.dataset.flipAction === 'open';
+      setFlipped(card, isOpening);
+      card.querySelector(`[data-flip-action="${isOpening ? 'close' : 'open'}"]`)?.focus({ preventScroll: true });
     });
   }
 
@@ -190,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
           fields: ['location', 'date', 'message']
         },
         'transmission-reveil-energetique': {
-          label: 'Transmission du Massage éclair',
+          label: 'Transmission du massage éclair',
           note: 'Transmission collective',
           fields: ['location', 'date', 'people', 'message']
         }
@@ -201,7 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
       description: 'Mouvement, jeu, danse et expression.',
       offers: {
         'playful-extatique': {
-          label: 'Playful extatique',
+          label: 'Jeu danse',
           fields: ['location', 'date', 'people', 'message']
         },
         'theatre-improvisation': {
@@ -277,6 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'Massage éclair': { category: 'massage', offer: 'reveil-energetique' },
     'Formation réveil énergétique': { category: 'massage', offer: 'transmission-reveil-energetique' },
     'Formation massage éclair': { category: 'massage', offer: 'transmission-reveil-energetique' },
+    'transmission-Massage éclair': { category: 'massage', offer: 'transmission-reveil-energetique' },
     'Corps & expression': { category: 'corps-expression' },
     'À portée de main — prochaines dates': {
       category: 'corps-expression',
@@ -289,6 +315,7 @@ document.addEventListener('DOMContentLoaded', () => {
       intent: 'lieu-partenariat'
     },
     'Playful extatique': { category: 'corps-expression', offer: 'playful-extatique' },
+    'Jeu danse': { category: 'corps-expression', offer: 'playful-extatique' },
     'Théâtre d’improvisation': { category: 'corps-expression', offer: 'theatre-improvisation' },
     'Réveil du corps': { category: 'corps-expression', offer: 'reveil-du-corps' },
     'Jeux de mouvement': { category: 'corps-expression', offer: 'jeux-de-mouvement' },
@@ -361,16 +388,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const normalizeSelection = (selection) => {
     const category = selection.category || '';
+    if (!Object.hasOwn(requestSpaces, category)) return {};
     const space = requestSpaces[category];
-    if (!space) return {};
 
     const normalized = { category };
-    if (selection.offer && space.offers[selection.offer]) {
-      normalized.offer = selection.offer;
-    }
+    const legacyOffer = Object.hasOwn(legacyRequestMap, selection.offer) ? legacyRequestMap[selection.offer] : null;
+    const offerKey = legacyOffer?.category === category ? legacyOffer.offer : selection.offer;
+    if (Object.hasOwn(space.offers, offerKey)) normalized.offer = offerKey;
     if (normalized.offer) {
       const offer = space.offers[normalized.offer];
-      if (selection.intent && offer.intents && offer.intents[selection.intent]) {
+      if (offer.intents && Object.hasOwn(offer.intents, selection.intent)) {
         normalized.intent = selection.intent;
       }
     }
@@ -388,7 +415,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (normalized.category) return normalized;
 
     const legacyType = params.get('type');
-    if (legacyType && legacyRequestMap[legacyType]) {
+    if (Object.hasOwn(legacyRequestMap, legacyType)) {
       return normalizeSelection(legacyRequestMap[legacyType]);
     }
 
@@ -670,7 +697,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="request-step">
         ${renderSummary()}
         <div class="request-backline">
-          <button type="button" data-request-action="change-offer">Modifier</button>
+          <button type="button" data-request-action="change-offer">${isSingleOffer(space) ? 'Modifier l’espace' : 'Modifier la proposition'}</button>
         </div>
         <form class="contact-form request-form" data-request-form>
           <div class="request-form-grid">
@@ -679,7 +706,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <input id="${nameId}" data-request-field="name" type="text" autocomplete="name" value="${escapeHtml(requestState.fields.name)}">
             </div>
             <div class="field-group">
-              <label for="${emailId}">Email</label>
+              <label for="${emailId}">Adresse e-mail</label>
               <input id="${emailId}" data-request-field="email" type="email" autocomplete="email" value="${escapeHtml(requestState.fields.email)}">
             </div>
             <div class="field-group">
@@ -689,7 +716,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ${extraFields}
           </div>
           <button class="btn btn-primary" type="submit">Envoyer la demande</button>
-          <p class="form-help">Un email ou un téléphone suffit pour recevoir une réponse.</p>
+          <p class="form-help">Une adresse e-mail ou un numéro de téléphone suffit pour recevoir une réponse.</p>
           <p class="form-status" role="status" aria-live="polite"></p>
         </form>
       </div>
@@ -763,7 +790,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!email && !phone) {
       if (status) {
-        status.textContent = 'Indiquer au moins un email ou un téléphone pour recevoir une réponse.';
+        status.textContent = 'Indiquez une adresse e-mail ou un numéro de téléphone pour recevoir une réponse.';
       }
       const emailField = form.querySelector('[data-request-field="email"]');
       if (emailField) emailField.focus();
@@ -797,7 +824,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const fallbackToMail = () => {
       if (status) {
-        status.textContent = 'Un email va s’ouvrir avec les infos indiquées. Il restera à confirmer son envoi.';
+        status.textContent = 'Un e-mail s’ouvrira avec les informations saisies. Vous pourrez ensuite l’envoyer.';
       }
       window.location.href = `mailto:l5d2lm@ik.me?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     };
@@ -814,7 +841,7 @@ document.addEventListener('DOMContentLoaded', () => {
       .then((response) => {
         if (!response.ok) throw new Error('formcarry-error');
         if (status) {
-          status.textContent = 'Demande envoyée. Vous recevrez une réponse par email ou téléphone.';
+          status.textContent = 'Demande envoyée. Vous recevrez une réponse par e-mail ou par téléphone.';
         }
       })
       .catch(() => {
@@ -968,6 +995,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const card = document.createElement('div');
       card.className = 'postcard';
       const img = document.createElement('img');
+      img.loading = 'lazy';
+      img.decoding = 'async';
       img.src = item.src;
       img.alt = item.alt || '';
       if (item.annotation) img.title = item.annotation;

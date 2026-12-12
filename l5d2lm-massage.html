@@ -11,22 +11,25 @@
   <meta property="og:title" content="Massage intuitif, massage aquatique &amp; massage éclair en Valais">
   <meta property="og:description" content="Massage intuitif, massage aquatique, massage éclair et formation collective en Valais, Suisse romande et événements sur demande.">
   <meta property="og:image" content="https://toopil.github.io/l5d2lm-site/l5d2lm-logo-principal.png">
-  <link rel="stylesheet" href="l5d2lm-style.css?v=20261023a">
-  <script defer src="l5d2lm-script.js?v=20261023a"></script>
+  <link rel="stylesheet" href="l5d2lm-style.css?v=20261212a">
+  <script defer src="l5d2lm-script.js?v=20261212a"></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
   <header class="site-header">
     <div class="container nav-wrap">
       <a class="brand" href="l5d2lm-index.html">Les 5 doigts de la main</a>
-      <button class="nav-toggle" aria-expanded="false" aria-controls="navigation">Menu</button>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="navigation">Menu</button>
       <nav class="site-nav" id="navigation" aria-label="Navigation principale">
         <ul class="nav-list">
           <li><a href="l5d2lm-index.html">Accueil</a></li>
           <li class="nav-group">
-            <a href="l5d2lm-index.html#espaces">Propositions</a>
-            <ul class="subnav">
-              <!-- NAV_ITEM:massage --><li><a href="l5d2lm-massage.html">Massage intuitif &amp; massage éclair</a></li><!-- /NAV_ITEM -->
+            <div class="nav-group__label">
+              <a href="l5d2lm-index.html#espaces">Propositions</a>
+              <button class="nav-subtoggle" type="button" aria-label="Sous-menu Propositions" aria-expanded="false" aria-controls="propositions-navigation" hidden>⌄</button>
+            </div>
+            <ul class="subnav" id="propositions-navigation">
+              <!-- NAV_ITEM:massage --><li><a href="l5d2lm-massage.html">Massages <span>Intuitif, aquatique et éclair</span></a></li><!-- /NAV_ITEM -->
               <!-- NAV_ITEM:corps-expression --><li><a href="l5d2lm-corps-expression.html">Corps &amp; expression</a></li><!-- /NAV_ITEM -->
               <!-- NAV_ITEM:colo-pour-adultes --><li><a href="l5d2lm-colos-sejours.html">Colo pour adultes</a></li><!-- /NAV_ITEM -->
               <!-- NAV_ITEM:animations-participatives --><li><a href="l5d2lm-animations-participatives.html">Animations participatives</a></li><!-- /NAV_ITEM -->
@@ -115,7 +118,7 @@
             <div class="flip-card__face flip-card__face--back" id="reveil-energetique-verso">
               <button type="button" class="flip-card__back-link" data-flip-action="close" aria-expanded="true">← Retour</button>
               <h3><!-- TEXT:reveil-energetique:title -->Massage éclair<!-- /TEXT --></h3>
-              <!-- TEXT:reveil-energetique:body --><p>Le Massage éclair est une pratique très courte, d’environ trois minutes, qui peut être donnée ou reçue à différents moments de la journée : au travail, pendant une activité bénévole, après une journée fatigante ou simplement entre proches.</p>
+              <!-- TEXT:reveil-energetique:body --><p>Le massage éclair est une pratique très courte, d’environ trois minutes, qui peut être donnée ou reçue à différents moments de la journée : au travail, pendant une activité bénévole, après une journée fatigante ou simplement entre proches.</p>
 <p>Deux façons de la découvrir : la recevoir, ou apprendre à la transmettre à votre tour.</p>
 <p class="service-meta"><strong>Durée :</strong> environ trois minutes par personne.</p>
 <p class="service-meta"><strong>Formats :</strong> individuel ou en groupe.</p><!-- /TEXT -->
@@ -163,10 +166,10 @@
     </section>
 
     <div class="photo-band">
-      <div class="postcard"><img src="l5d2lm-photo-massage-intuitif.jpg" alt=""></div>
-      <div class="postcard"><img src="l5d2lm-photo-massage-2.jpg" alt=""></div>
-      <div class="postcard"><img src="l5d2lm-photo-massage-3.jpg" alt=""></div>
-      <div class="postcard"><img src="l5d2lm-photo-massage-4.jpg" alt=""></div>
+      <div class="postcard"><img src="l5d2lm-photo-massage-intuitif.jpg" alt="" loading="lazy" decoding="async"></div>
+      <div class="postcard"><img src="l5d2lm-photo-massage-2.jpg" alt="" loading="lazy" decoding="async"></div>
+      <div class="postcard"><img src="l5d2lm-photo-massage-3.jpg" alt="" loading="lazy" decoding="async"></div>
+      <div class="postcard"><img src="l5d2lm-photo-massage-4.jpg" alt="" loading="lazy" decoding="async"></div>
     </div>
 
     <section class="section practical-section">
@@ -184,7 +187,7 @@
         </article>
         <article class="practical-card">
           <h3><!-- TEXT:massage-practical-parler:title -->Faut-il parler pendant la séance ?<!-- /TEXT --></h3>
-          <!-- TEXT:massage-practical-parler:body --><p>Ce n’est pas nécessaire. Le silence peut faire partie de l’expérience, sans jamais être imposé. De la musique peut être proposé.</p>
+          <!-- TEXT:massage-practical-parler:body --><p>Ce n’est pas nécessaire. Le silence peut faire partie de l’expérience, sans jamais être imposé. De la musique peut être proposée.</p>
 <p>Le massage éclair laisse davantage de place aux échanges, notamment lorsqu’il est partagé en groupe.</p><!-- /TEXT -->
         </article>
         <article class="practical-card">
@@ -245,13 +248,13 @@
       <div class="container section-heading reveal">
         <p class="eyebrow"><!-- TEXT:massage-training-heading:eyebrow -->Massage éclair<!-- /TEXT --></p>
         <h2><!-- TEXT:massage-training-heading:title -->Recevoir, ou apprendre à transmettre<!-- /TEXT --></h2>
-        <p><!-- TEXT:massage-training-heading:lead -->Le Massage éclair se découvre de deux façons : en le recevant, ou en apprenant à le proposer à d’autres.<!-- /TEXT --></p>
+        <p><!-- TEXT:massage-training-heading:lead -->Le massage éclair se découvre de deux façons : en le recevant, ou en apprenant à le proposer à d’autres.<!-- /TEXT --></p>
       </div>
       <div class="container training-grid reveal">
         <div class="training-card">
           <p class="eyebrow"><!-- TEXT:massage-training-recevoir:eyebrow -->Recevoir<!-- /TEXT --></p>
-          <h3><!-- TEXT:massage-training-recevoir:title -->Recevoir un Massage éclair<!-- /TEXT --></h3>
-          <!-- TEXT:massage-training-recevoir:body --><p>Le Massage éclair est une pratique très courte, d’environ trois minutes, qui peut être proposée à différents moments de la journée.</p>
+          <h3><!-- TEXT:massage-training-recevoir:title -->Recevoir un massage éclair<!-- /TEXT --></h3>
+          <!-- TEXT:massage-training-recevoir:body --><p>Le massage éclair est une pratique très courte, d’environ trois minutes, qui peut être proposée à différents moments de la journée.</p>
 <p>Il peut trouver sa place au travail, pendant une activité bénévole, après une journée fatigante, lors d’un événement ou simplement entre proches.</p>
 <p>Quelques minutes permettent d’apporter de l’attention au corps, de remettre du mouvement et de créer un court moment de présence.</p>
 <p class="service-meta"><strong>Durée :</strong> environ 3 minutes par personne.</p>
@@ -267,7 +270,7 @@
 <p>Cette transmission ne cherche pas à former des professionnels. Elle permet d’acquérir des repères accessibles pour proposer ensuite cette pratique entre proches, en famille, dans une association, une école, une entreprise ou pendant un événement.</p>
 <ul class="check-list"><li>Une séquence courte et facile à retenir.</li><li>Le rythme, la respiration et la qualité de présence.</li><li>Comment proposer sans imposer.</li><li>Comment adapter la pratique au lieu et aux personnes.</li><li>Une mise en situation où chacun peut essayer.</li></ul><!-- /TEXT -->
           <div class="actions">
-            <!-- TEXT:massage-training-transmettre:button --><a class="btn btn-primary" href="l5d2lm-contact.html?category=massage&amp;offer=transmission-Massage éclair" data-request-category="massage" data-request-offer="transmission-reveil-energetique">Demander une transmission</a><!-- /TEXT -->
+            <!-- TEXT:massage-training-transmettre:button --><a class="btn btn-primary" href="l5d2lm-contact.html?category=massage&amp;offer=transmission-reveil-energetique" data-request-category="massage" data-request-offer="transmission-reveil-energetique">Demander une transmission</a><!-- /TEXT -->
           </div>
         </div>
       </div>

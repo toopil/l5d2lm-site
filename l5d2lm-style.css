@@ -16,7 +16,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 5.25rem; }
 body {
   margin: 0;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -54,22 +54,35 @@ button, input, select, textarea { font: inherit; }
 .brand {
   margin-right: auto; font-family: Georgia, "Times New Roman", serif;
   font-size: 1.1rem; font-weight: 700; text-decoration: none;
+  display: inline-flex; align-items: center; min-height: 44px;
 }
 .nav-list, .subnav { list-style: none; margin: 0; padding: 0; }
 .nav-list { display: flex; align-items: center; gap: 0.2rem; flex-wrap: wrap; }
-.nav-list a, .nav-toggle {
-  display: block; padding: 0.55rem 0.8rem; text-decoration: none; border-radius: 999px;
+.nav-list a, .nav-toggle, .nav-subtoggle {
+  display: flex; align-items: center; min-height: 44px;
+  padding: 0.55rem 0.8rem; text-decoration: none; border-radius: 999px;
 }
 .nav-list a:hover, .nav-list a[aria-current="page"] {
   background: var(--sage);
 }
 .nav-group { position: relative; }
+.nav-group__label { display: flex; align-items: center; }
+.nav-subtoggle {
+  justify-content: center; min-width: 44px; padding: 0; cursor: pointer;
+  border: 0; background: transparent; color: var(--ink); font-size: 1.2rem;
+}
+.nav-subtoggle[hidden] { display: none; }
+.nav-subtoggle:hover, .nav-subtoggle[aria-expanded="true"] { background: var(--sage); }
 .subnav {
   display: none; position: absolute; top: 100%; left: 0;
   min-width: 320px; padding: 0.6rem; background: var(--paper);
   border-radius: 18px; box-shadow: var(--shadow);
 }
-.nav-group:hover .subnav, .nav-group:focus-within .subnav { display: block; }
+.subnav a { display: block; }
+.subnav a span { display: block; color: var(--muted); font-size: 0.85rem; }
+.nav-group.is-expanded .subnav,
+html:not(.nav-ready) .nav-group:hover .subnav,
+html:not(.nav-ready) .nav-group:focus-within .subnav { display: block; }
 .nav-toggle { display: none; border: 0; background: var(--paper); color: var(--ink); font-weight: 700; }
 
 .hero { padding: clamp(1.75rem, 7vw, 6.3rem) 0 3rem; }
@@ -78,7 +91,7 @@ button, input, select, textarea { font: inherit; }
   color: var(--muted); margin-bottom: 0.6rem;
 }
 .referrer-back { margin: 0 0 0.9rem; }
-.referrer-back a { color: var(--earth-link); font-weight: 700; text-decoration: none; }
+.referrer-back a { color: var(--ink); font-weight: 700; text-underline-offset: 0.2em; }
 .referrer-back a:hover { text-decoration: underline; }
 h1, h2, h3, h4 { font-family: Georgia, "Times New Roman", serif; line-height: 1.15; }
 h1 { font-size: clamp(2.5rem, 5vw, 4.8rem); margin: 0 0 1rem; }
@@ -206,6 +219,7 @@ h3 { font-size: 1.2rem; margin: 0 0 0.5rem; }
 .card-photo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
 .card-link {
   margin-top: auto;
+  display: inline-flex; align-items: center; min-height: 44px; gap: 0.25em;
   color: var(--earth-link);
   font-weight: 700;
   text-decoration: underline;
@@ -308,11 +322,12 @@ h3 { font-size: 1.2rem; margin: 0 0 0.5rem; }
 .flip-card__toggle, .flip-card__back-link {
   background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: left;
 }
-.flip-card__back-link { margin: 0 0 0.1rem; font-weight: 700; color: var(--earth-link); font-size: 0.95rem; }
+.flip-card__back-link { margin: 0 0 0.1rem; min-height: 44px; font-weight: 700; color: var(--ink); font-size: 0.95rem; }
 .flip-card__face--back .inline-request-action { margin-top: auto; }
 
 .flip-card--intuitif .flip-card__face { background: #fdf6f1; }
-.flip-card--intuitif .flip-card__duration { background: rgba(201, 131, 95, 0.16); color: #a35a37; }
+.flip-card--intuitif .flip-card__duration { background: rgba(201, 131, 95, 0.16); color: var(--ink); }
+.flip-card--intuitif .card-link, .flip-card--energetique .card-link, .flip-card--aquatique .card-link { color: var(--ink); }
 .flip-card--intuitif .offer-number { color: rgba(201, 131, 95, 0.35); }
 
 .flip-card--energetique .flip-card__face { background: #faf4e2; }
@@ -364,7 +379,7 @@ h3 { font-size: 1.2rem; margin: 0 0 0.5rem; }
 .jeu-danse-group__label {
   margin: 0; font-size: 0.78rem; font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--terracotta);
+  color: var(--ink);
 }
 
 /* Corps & expression — grandes bandes photographiques retournables */
@@ -559,7 +574,7 @@ textarea { resize: vertical; }
 .request-panel-header h2 { font-size: 1.45rem; margin: 0; }
 .request-panel-controls { display: flex; gap: 0.35rem; }
 .request-panel-controls button, .request-backline button {
-  border: 0; border-radius: 999px; padding: 0.45rem 0.7rem;
+  min-height: 44px; border: 0; border-radius: 999px; padding: 0.45rem 0.7rem;
   background: rgba(201, 214, 223, 0.45); color: var(--ink); cursor: pointer;
 }
 .request-panel-controls button:last-child { background: rgba(232, 215, 191, 0.58); }
@@ -584,7 +599,7 @@ textarea { resize: vertical; }
 }
 .request-choice:hover { transform: translateY(-1px); border-color: rgba(118, 148, 101, 0.45); background: #fffdf8; }
 .request-choice span { font-weight: 800; }
-.request-choice small { color: var(--earth); font-weight: 700; }
+.request-choice small { color: var(--muted); font-weight: 700; }
 .request-choice em { color: var(--muted); font-style: normal; line-height: 1.45; }
 .request-form {
   margin-top: 0.8rem; box-shadow: none; border: 1px solid rgba(75, 58, 47, 0.1);
@@ -646,15 +661,20 @@ textarea { resize: vertical; }
 }
 
 @media (max-width: 760px) {
-  .nav-toggle { display: block; }
-  .site-nav {
-    display: none; position: absolute; top: 76px; left: 1rem; right: 1rem;
+  .nav-wrap { flex-wrap: wrap; }
+  .site-nav { flex: 0 0 100%; }
+  .nav-ready .nav-toggle { display: flex; }
+  .nav-ready .nav-subtoggle { display: none; }
+  .nav-ready .site-nav {
+    display: none; position: absolute; top: 100%; left: 1rem; right: 1rem;
     background: var(--paper); padding: 0.7rem; border-radius: 22px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 5.5rem); max-height: calc(100dvh - 5.5rem); overflow-y: auto;
   }
-  .site-nav.open { display: block; }
+  .nav-ready .site-nav.open { display: block; }
   .nav-list { display: block; }
   .nav-list > li { margin-bottom: 0.25rem; }
   .nav-group .subnav { display: block; position: static; box-shadow: none; min-width: 0; padding-left: 0.8rem; }
+  html:not(.nav-ready) .site-header { position: static; }
   .service-detail { grid-template-columns: 1fr; gap: 0.2rem; }
   .practical-grid { grid-template-columns: 1fr; }
   .practical-card--wide { grid-column: auto; }
