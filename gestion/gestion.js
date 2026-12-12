@@ -544,8 +544,8 @@
       lead: 'Chaque proposition peut s’adapter à votre groupe, votre école, votre entreprise, votre événement, votre famille ou votre lieu culturel, en Suisse romande et en France.'
     } },
     { page: 'l5d2lm-index', blockKey: 'accueil-card-massage', label: 'Carte Massage', fields: ['title', 'body', 'button'], defaults: {
-      title: 'Massages & massage éclair',
-      body: "Massage intuitif, massage aquatique et rituels courts pour une personne ou un collectif.",
+      title: 'Massage',
+      body: 'Massage intuitif, massage aquatique et massage éclair.',
       button_label: 'Découvrir', button_url: 'l5d2lm-massage.html'
     } },
     { page: 'l5d2lm-index', blockKey: 'accueil-card-corps-expression', label: 'Carte Corps & expression', fields: ['title', 'body', 'button'], defaults: {
